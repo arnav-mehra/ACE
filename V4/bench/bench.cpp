@@ -56,11 +56,16 @@ int fixed_depth(std::string_view arg) {
 
 int main(int argc, char** argv) {
     if (argc > 1) return fixed_depth(argc == 2 ? argv[1] : "");
+    {
+        // Warm caches without adding untimed work to the suite counters.
+        Engine warmup;
+        if (!warmup.set_position("8/4r3/p3r3/P2bBkp1/1P6/2P3Pp/4R2P/4R1K1 w - - 7 49")) return 1;
+        const auto result = warmup.search(10);
+        std::cout << "info string: " << result.score << "\n";
+    }
+
     Engine engine;
     constexpr U16 depth = 9;
-    engine.set_position("8/4r3/p3r3/P2bBkp1/1P6/2P3Pp/4R2P/4R1K1 w - - 7 49");
-    const auto result = engine.search(10);
-    std::cout << "info string: " << result.score << "\n";
     time_fn([&]() {
         for (const auto& fen : positions) {
             engine.set_position(fen);

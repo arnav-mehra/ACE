@@ -3,7 +3,8 @@ I16 Search::quiesce(
     Board& b,
     Context& ctx,
     I16 alpha,
-    I16 beta
+    I16 beta,
+    int ply
 ) {
     constexpr bool turn = std::is_same<Color, White>::value;
     counters.quiesce_nodes++;
@@ -45,8 +46,8 @@ I16 Search::quiesce(
         }
 
         // evaluate after move
-        I16 local_eval = turn ? -quiesce<Black>(b, new_ctx, -beta, -alpha)
-                              : -quiesce<White>(b, new_ctx, -beta, -alpha);
+        I16 local_eval = turn ? -quiesce<Black>(b, new_ctx, -beta, -alpha, ply + 1)
+                              : -quiesce<White>(b, new_ctx, -beta, -alpha, ply + 1);
 
         // undo move
         b.undo_move<Color>(move);
@@ -56,6 +57,6 @@ I16 Search::quiesce(
         alpha = std::max(alpha, local_eval);
     }
 
-    if (in_check && !found_evasion) return -SCORE_INF;
+    if (in_check && !found_evasion) return Mate::mated_at(ply);
     return alpha;
 }

@@ -9,7 +9,9 @@
 
 namespace {
 void report_iteration(U16 depth, MoveScore result) {
-    std::cout << "info depth " << depth << " score cp " << result.score;
+    std::cout << "info depth " << depth << " score ";
+    if (Mate::is_mate(result.score)) std::cout << "mate " << Mate::moves(result.score);
+    else std::cout << "cp " << result.score;
     if (result.move.get_raw()) std::cout << " pv " << result.move.to_string();
     std::cout << '\n';
 }

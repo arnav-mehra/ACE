@@ -3,6 +3,7 @@
 #include "position/board.hpp"
 #include "history.hpp"
 #include "tt.hpp"
+#include "score.hpp"
 
 #include <array>
 #include <atomic>
@@ -40,11 +41,11 @@ private:
     std::atomic<bool> stop_search = false;
 
     template<class Color>
-    MoveScore nega_max(Board&, Context&, U16 depth, I16 alpha, I16 beta);
+    MoveScore nega_max(Board&, Context&, U16 depth, I16 alpha, I16 beta, int ply);
 
     template<class Color>
-    MoveScore nega_scout(Board&, Context&, U16 depth, I16 alpha, I16 beta);
+    MoveScore nega_scout(Board&, Context&, U16 depth, I16 alpha, I16 beta, int ply);
 
     template<class Color>
-    I16 quiesce(Board&, Context&, I16 alpha, I16 beta);
+    I16 quiesce(Board&, Context&, I16 alpha, I16 beta, int ply);
 };

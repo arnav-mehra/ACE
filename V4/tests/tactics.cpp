@@ -48,15 +48,23 @@ int main() {
 
     auto mate = search("7k/8/Q5K1/8/8/8/8/8 w - - 0 1", 1);
     const auto move = mate.move.to_string();
-    expect((move == "a6a8" || move == "a6c8") && mate.score > 29000,
+    expect((move == "a6a8" || move == "a6c8") &&
+           Mate::is_mate(mate.score) && Mate::moves(mate.score) == 1,
            "Choose Qa8# or Qc8# over Qe6 stalemate", mate);
+
+    // The capture Qxg6+ is searched first and forces Kh8 Qxh4#.
+    // The quiet Qa8# wins immediately and must replace the longer mate.
+    auto fastest = search("6k1/4Q3/6r1/1K6/7r/8/6Q1/8 w - - 0 1", 1);
+    expect(fastest.move.to_string() == "g2a8" && fastest.score == mate.score,
+           "Prefer immediate mate to a forced capture sequence", fastest);
 
     auto queen = search("7k/8/8/8/8/8/p7/7K w - - 0 1", 1);
     expect(queen.score < -700, "Black can promote on a1", queen);
 
     // Kh7 is forced. All promotions except f8=N# would stalemate Black.
     auto knight = search("7k/4NPB1/5K2/8/8/8/8/8 b - - 0 1", 1);
-    expect(knight.score < -29000, "Find the quiet knight underpromotion", knight);
+    expect(Mate::is_mate(knight.score) && Mate::moves(knight.score) == -1,
+           "Find the quiet knight underpromotion", knight);
 
     auto mated = search("7k/6Q1/5K2/8/8/8/8/8 b - - 0 1", 1);
     auto mate_in_two = search("7k/8/5K2/8/8/8/8/3Q4 w - - 0 1", 3);

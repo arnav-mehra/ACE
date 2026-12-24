@@ -4,7 +4,8 @@ MoveScore Search::nega_max(
     Context& ctx,
     U16 depth,
     I16 alpha,
-    I16 beta
+    I16 beta,
+    int ply
 ) {
     constexpr bool turn = std::is_same<Color, White>::value;
     counters.node_depth_hist[depth]++;
@@ -15,14 +16,14 @@ MoveScore Search::nega_max(
     }
 
     if (depth > 0 && b.draw_history().is_draw()) {
-        if (b.get_checks<Color>() && !b.has_legal_move<Color>(ctx)) return { Move(), -SCORE_INF };
+        if (b.get_checks<Color>() && !b.has_legal_move<Color>(ctx)) return { Move(), Mate::mated_at(ply) };
         return { Move(), 0 };
     }
 
     // Quiescence: at nega_max leaf.
 
     if (depth == 0) {
-        I16 score = quiesce<Color>(b, ctx, alpha, beta);
+        I16 score = quiesce<Color>(b, ctx, alpha, beta, ply);
         return { Move(), score };
     }
 
@@ -30,7 +31,7 @@ MoveScore Search::nega_max(
 
     // Null-Move Heuristic
 
-    if (depth >= NULL_DEPTH_REDUCTION) {
+    if (depth >= NULL_DEPTH_REDUCTION && !Mate::is_mate(beta)) {
         U64 no_checks = b.get_checks<Color>() == 0ULL;
         I16 static_eval = (turn ? 1 : -1) * Evaluate::pestos(b);
 
@@ -54,8 +55,8 @@ MoveScore Search::nega_max(
             new_ctx.toggle_hash_turn();
             new_ctx.en_passant = 0;
             MoveScore null_best = (
-                turn ? nega_max<Black>(b, new_ctx, depth - NULL_DEPTH_REDUCTION, b1, b2)
-                     : nega_max<White>(b, new_ctx, depth - NULL_DEPTH_REDUCTION, b1, b2)
+                turn ? nega_max<Black>(b, new_ctx, depth - NULL_DEPTH_REDUCTION, b1, b2, ply + 1)
+                     : nega_max<White>(b, new_ctx, depth - NULL_DEPTH_REDUCTION, b1, b2, ply + 1)
             );
             null_best.score *= -1;
 
@@ -90,8 +91,8 @@ MoveScore Search::nega_max(
 
         // determine local evaluation
         MoveScore local_best = (
-            turn ? nega_max<Black>(b, new_ctx, depth - 1, -beta, -alpha)
-                 : nega_max<White>(b, new_ctx, depth - 1, -beta, -alpha)
+            turn ? nega_max<Black>(b, new_ctx, depth - 1, -beta, -alpha, ply + 1)
+                 : nega_max<White>(b, new_ctx, depth - 1, -beta, -alpha, ply + 1)
         );
         local_best.score *= -1;
 
@@ -112,7 +113,7 @@ MoveScore Search::nega_max(
     // Checkmate or Stalemate.
 
     if (legal_move_count == 0) {
-        I16 score = b.get_checks<Color>() ? -SCORE_INF : 0;
+        I16 score = b.get_checks<Color>() ? Mate::mated_at(ply) : 0;
         return { Move(), score };
     }
 
@@ -125,14 +126,15 @@ MoveScore Search::nega_scout(
     Context& ctx,
     U16 depth,
     I16 alpha,
-    I16 beta
+    I16 beta,
+    int ply
 ) {
     constexpr bool turn = std::is_same<Color, White>::value;
     I16 og_alpha = alpha;
     I16 og_beta = beta;
 
     if (depth > 0 && b.draw_history().is_draw()) {
-        if (b.get_checks<Color>() && !b.has_legal_move<Color>(ctx)) return { Move(), -SCORE_INF };
+        if (b.get_checks<Color>() && !b.has_legal_move<Color>(ctx)) return { Move(), Mate::mated_at(ply) };
         return { Move(), 0 };
     }
 
@@ -152,7 +154,7 @@ MoveScore Search::nega_scout(
     // Quiescence: at nega_max leaf.
 
     if (depth == 0) {
-        I16 score = quiesce<Color>(b, ctx, alpha, beta);
+        I16 score = quiesce<Color>(b, ctx, alpha, beta, ply);
         return { Move(), score };
     }
 
@@ -178,15 +180,15 @@ MoveScore Search::nega_scout(
 
         // determine local evaluation
         MoveScore local_best = (
-            turn ? nega_scout<Black>(b, new_ctx, depth - 1, -beta, -og_alpha)
-                 : nega_scout<White>(b, new_ctx, depth - 1, -beta, -og_alpha)
+            turn ? nega_scout<Black>(b, new_ctx, depth - 1, -beta, -og_alpha, ply + 1)
+                 : nega_scout<White>(b, new_ctx, depth - 1, -beta, -og_alpha, ply + 1)
         );
         local_best.score *= -1;
 
         if ((local_best.score > alpha) & (local_best.score < og_beta) & (i > 0)) {
             MoveScore local_best = (
-                turn ? nega_scout<Black>(b, new_ctx, depth - 1, -og_beta, -og_alpha)
-                    : nega_scout<White>(b, new_ctx, depth - 1, -og_beta, -og_alpha)
+                turn ? nega_scout<Black>(b, new_ctx, depth - 1, -og_beta, -og_alpha, ply + 1)
+                    : nega_scout<White>(b, new_ctx, depth - 1, -og_beta, -og_alpha, ply + 1)
             );
             local_best.score *= -1;
         }
@@ -206,16 +208,15 @@ MoveScore Search::nega_scout(
     // Checkmate or Stalemate.
 
     if (legal_move_count == 0) {
-        I16 score = b.get_checks<Color>() ? -SCORE_INF : 0;
+        I16 score = b.get_checks<Color>() ? Mate::mated_at(ply) : 0;
         best = { Move(), score };
     }
 
-    // TT-update: with new result.
-
-    tt.set_cell(
-        tt_cell, ctx.hash, depth,
-        best, og_alpha, beta
-    );
+    // Mate scores are relative to this root. The same position may be
+    // reached at a different ply, so only cache position-relative scores.
+    if (!Mate::is_mate(best.score)) {
+        tt.set_cell(tt_cell, ctx.hash, depth, best, og_alpha, beta);
+    }
 
     return best;
 }

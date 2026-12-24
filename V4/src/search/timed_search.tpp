@@ -21,7 +21,7 @@ MoveScore Search::run(
     // initial search.
 
     stop_search = false;
-    MoveScore best = nega_max<Color>(b, ctx, 1, -SCORE_INF, SCORE_INF);
+    MoveScore best = nega_max<Color>(b, ctx, 1, -SCORE_INF, SCORE_INF, 0);
 
     if (report) report(1, best);
 
@@ -31,7 +31,9 @@ MoveScore Search::run(
     bool full_window = false;
 
     for (int d = 2; d <= depth;) {
-        if (best.score == SCORE_INF || best.score == -SCORE_INF) break;
+        // A mate discovered in quiescence can extend beyond the completed
+        // depth. Keep looking for a shorter line until that distance is covered.
+        if (Mate::is_mate(best.score) && Mate::plies(best.score) < d) break;
 
         // Short circuit time: if already used 2/3 of time, can't afford next depth, just return current best to save time.
 
@@ -54,7 +56,8 @@ MoveScore Search::run(
             std::ref(ctx),
             d,
             alpha,
-            beta
+            beta,
+            0
         );
         std::future_status status = fut.wait_until(end_time);
 

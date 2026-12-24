@@ -94,6 +94,14 @@ class UciTest(unittest.TestCase):
         self.send("stop")
         self.assertEqual(self.until("bestmove ", timeout=1)[-1], "bestmove f6a6")
 
+    def test_mate_limit(self):
+        self.send("go mate 2 depth 5")
+        lines = self.until("bestmove ")
+        self.assertEqual([line.split()[2] for line in lines[:-1]], ["1", "2", "3"])
+        self.send("position fen 7k/8/5K2/8/8/8/8/3Q4 w - - 0 1")
+        self.send("go mate 2")
+        self.assertIn("score mate 2", self.until("bestmove ")[-2])
+
     def test_node_limit(self):
         self.send("go depth 5 nodes 60")
         lines = self.until("bestmove ")

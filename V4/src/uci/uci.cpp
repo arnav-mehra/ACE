@@ -104,7 +104,7 @@ void uci::run() {
             int wtime = -1, winc = 0, btime = -1, binc = 0;
             int movestogo = 20;
             int depth = MAX_DEPTH;
-            int mate, movetime = -1;
+            int mate = 0, movetime = -1;
             SearchLimits limits;
             bool is_infinite = false;
 
@@ -124,6 +124,8 @@ void uci::run() {
 
             const auto time = engine.white_to_move() ? wtime : btime;
             const auto increment = engine.white_to_move() ? winc : binc;
+            // The side to move plays its Nth move at ply 2*N - 1.
+            if (mate > 0 && mate <= MAX_DEPTH / 2) depth = std::min(depth, 2 * mate - 1);
             limits.depth = std::clamp(depth, 1, MAX_DEPTH);
             if (!is_infinite) {
                 if (movetime >= 0) limits.seconds = movetime / 1000.0;

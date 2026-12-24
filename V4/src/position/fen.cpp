@@ -1,4 +1,5 @@
 #include "board.hpp"
+#include <algorithm>
 #include <charconv>
 #include <sstream>
 #include <stdexcept>
@@ -15,6 +16,23 @@ Context::Context(Board& b, bool turn, bool castling_rights[4]) {
         Piece pc = b.get_board(i);
         this->hash ^= ZOBRIST::piece_rands[(int)pc][i];
     }
+}
+
+namespace {
+template<class Color>
+bool possible_material(Board& board) {
+    // Extra pieces require a missing pawn each. The original bishops
+    // occupy opposite square colors, even when both are still present.
+    constexpr U64 light = 0xAA55AA55AA55AA55ULL;
+    const U64 bishops = board.get_bitboard(Color::BISHOP);
+    const int promotions =
+        std::max(0, pop_count(board.get_bitboard(Color::QUEEN)) - 1) +
+        std::max(0, pop_count(board.get_bitboard(Color::ROOK)) - 2) +
+        std::max(0, pop_count(board.get_bitboard(Color::KNIGHT)) - 2) +
+        std::max(0, pop_count(bishops & light) - 1) +
+        std::max(0, pop_count(bishops & ~light) - 1);
+    return pop_count(board.get_bitboard(Color::PAWN)) + promotions <= 8;
+}
 }
 
 Context Board::from_fen(std::string fen_str, bool& turn) {
@@ -75,6 +93,10 @@ Context Board::from_fen(std::string fen_str, bool& turn) {
     if (rank != 7 || file != 8 || pop_count(get_bitboard(White::KING)) != 1 ||
         pop_count(get_bitboard(Black::KING)) != 1) {
         throw std::invalid_argument("invalid FEN board");
+    }
+
+    if (!possible_material<White>(*this) || !possible_material<Black>(*this)) {
+        throw std::invalid_argument("impossible material count");
     }
 
     bitboards[(int)Piece::WHITE_ALL] = (

@@ -8,7 +8,7 @@ class Engine {
 public:
     Engine();
 
-    void set_position(const std::string& fen);
+    bool set_position(const std::string& fen);
     bool play(std::string_view notation);
     MoveList moves();
     MoveScore search(U16 depth, double time_left = 900.0, double increment = 0.0,

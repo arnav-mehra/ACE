@@ -1,14 +1,26 @@
 #include "engine.hpp"
 #include "init.hpp"
 
+#include <stdexcept>
+#include <utility>
+
 Engine::Engine() {
     init();
     set_position("startpos");
 }
 
-void Engine::set_position(const std::string& fen) {
-    ctx = position.from_fen(fen, white);
+bool Engine::set_position(const std::string& fen) {
+    Board next;
+    bool next_white;
+    try {
+        ctx = next.from_fen(fen, next_white);
+    } catch (const std::invalid_argument&) {
+        return false;
+    }
+    position = std::move(next);
+    white = next_white;
     searcher.clear_tables();
+    return true;
 }
 
 MoveList Engine::moves() {

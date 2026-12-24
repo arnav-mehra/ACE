@@ -4,10 +4,16 @@
 int main() {
     Engine first;
     const auto initial_hash = first.context().hash;
+    if (first.set_position("8/8/8/8/8/8/8/8 w - - 0 1") ||
+        first.set_position(std::string(500, 'P') + " w - - 0 1") ||
+        first.context().hash != initial_hash) return 1;
     if (!first.play("g1f3") || !first.play("g8f6")) return 1;
 
     Engine second;
     if (second.context().hash != initial_hash || !second.play("e2e4")) return 1;
+    Engine loaded;
+    if (!loaded.set_position("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1") ||
+        loaded.context().hash != second.context().hash) return 1;
     if (second.white_to_move() || !first.white_to_move()) return 1;
 
     // Black's pawn move and search must leave White's reversible history intact.

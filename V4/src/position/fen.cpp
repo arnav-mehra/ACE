@@ -1,5 +1,6 @@
 #include "board.hpp"
-#include <cstdio>
+#include <sstream>
+#include <stdexcept>
 
 Context::Context(Board& b, bool turn, bool castling_rights[4]) {
     this->en_passant = 0;
@@ -23,58 +24,44 @@ Context::Context(Board& b, bool turn, bool castling_rights[4]) {
 
 Context::Context() {}
 
-#define MAX_FEN_BOARD_LENGTH 90
-#define MAX_FEN_CASTLING_LENGTH 4
-#define MAX_FEN_EN_PASSANT_LENGTH 2
-
 Context Board::from_fen(std::string fen_str, bool& turn) {
-    if (fen_str.compare("startpos") == 0) {
-        fen_str = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+    std::istringstream input(fen_str == "startpos" ? INITIAL_FEN : fen_str);
+    std::string placement, side, castling, ep;
+    if (!(input >> placement >> side >> castling >> ep) ||
+        (side != "w" && side != "b") ||
+        (castling != "-" && (castling.size() > 4 || castling.find_first_not_of("KQkq") != std::string::npos))) {
+        throw std::invalid_argument("invalid FEN fields");
+    }
+    turn = side == "w";
+    if (ep != "-" && (ep.size() != 2 || ep[0] < 'a' || ep[0] > 'h' ||
+                      ep[1] != (turn ? '6' : '3'))) {
+        throw std::invalid_argument("invalid en passant target");
     }
 
-    // Dissect String
+    bitboards.fill(0);
+    for (int sq = 0; sq < NUM_SQUARES; ++sq) set_board(sq, Piece::NA);
 
-    char fen_board[MAX_FEN_BOARD_LENGTH + 1];
-    char castling[MAX_FEN_CASTLING_LENGTH + 1];
-    char en_passant[MAX_FEN_EN_PASSANT_LENGTH + 1];
-    char turn_char;
-    int halfmove, fullmove;
-
-    std::sscanf(
-        fen_str.c_str(),
-        "%s %c %s %s %d %d",
-        fen_board, &turn_char,
-        castling, en_passant,
-        &halfmove, &fullmove
-    );
-
-    turn = turn_char == 'w';
-
-    // std::cout << "IN: " << fen_str << '\n'
-    //           << "FB: " << fen_board << '\n'
-    //           << "TN: " << turn << '\n'
-    //           << "CL: " << castling << '\n'
-    //           << "EN: " << en_passant << '\n'
-    //           << "HM: " << halfmove << '\n'
-    //           << "FM: " << fullmove << '\n';
-
-    // Init board & bitboards
-
-    for (int i = 0; i < 64; i++) this->set_board(i, Piece::NA);
-    for (U64 &x : bitboards) x = 0ULL;
-
-    // Set board & bitboards
-
-    int i = 0;
-    for (char ch : fen_board) {
-        if (ch == '\0') break;
-        else if ('1' <= ch && ch <= '9') {
-            i += ch - '0';
-        } else if (ch != '/') {
-            Piece pc = char_to_piece(ch);
-            this->bitboards[(int) pc] |= 1ULL << i;
-            this->set_board(i++, pc);
+    int rank = 0, file = 0;
+    for (char ch : placement) {
+        if (ch == '/') {
+            if (file != 8 || ++rank >= 8) throw std::invalid_argument("invalid FEN rank");
+            file = 0;
+        } else if ('1' <= ch && ch <= '8') {
+            file += ch - '0';
+        } else {
+            const Piece pc = char_to_piece(ch);
+            if (file >= 8 || pc == Piece::NA ||
+                ((ch == 'p' || ch == 'P') && (rank == 0 || rank == 7))) {
+                throw std::invalid_argument("invalid FEN piece");
+            }
+            const int sq = rank * 8 + file++;
+            bitboards[int(pc)] |= 1ULL << sq;
+            set_board(sq, pc);
         }
+    }
+    if (rank != 7 || file != 8 || pop_count(get_bitboard(White::KING)) != 1 ||
+        pop_count(get_bitboard(Black::KING)) != 1) {
+        throw std::invalid_argument("invalid FEN board");
     }
 
     bitboards[(int)Piece::WHITE_ALL] = (
@@ -94,28 +81,24 @@ Context Board::from_fen(std::string fen_str, bool& turn) {
         | bitboards[(int)Piece::BLACK_KING]
     );
 
-    // Init context for castling rights + zobrist hashing.
-
-    std::string c = std::string(castling);
-    auto not_found = std::string::npos;
-    bool castling_rights[4] = {
-        c.find("K") != not_found,
-        c.find("Q") != not_found,
-        c.find("k") != not_found,
-        c.find("q") != not_found
-    };
-
-    Context ctx = Context(*this, turn == 'w', castling_rights);
-
-    // Set en passant
-
-    if (en_passant[0] == '-') {
-        ctx.en_passant = 0;
-    } else {
-        ctx.en_passant = string_to_square_num(en_passant[0], en_passant[1]);
+    if (turn ? get_checks<Black>() : get_checks<White>()) {
+        throw std::invalid_argument("opposing king is in check");
     }
-
-    // clear/reset draw table with new context
+    bool rights[4] = {
+        castling.find('K') != std::string::npos,
+        castling.find('Q') != std::string::npos,
+        castling.find('k') != std::string::npos,
+        castling.find('q') != std::string::npos
+    };
+    Context ctx(*this, turn, rights);
+    if (ep != "-") {
+        ctx.en_passant = string_to_square_num(ep[0], ep[1]);
+        const auto pawn = turn ? Piece::BLACK_PAWN : Piece::WHITE_PAWN;
+        if (get_board(ctx.en_passant) != Piece::NA ||
+            get_board(ctx.en_passant + (turn ? 8 : -8)) != pawn) {
+            throw std::invalid_argument("missing en passant pawn");
+        }
+    }
 
     history.reset(ctx.hash);
 

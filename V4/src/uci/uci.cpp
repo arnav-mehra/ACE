@@ -64,11 +64,9 @@ void uci::run() {
             std::string line;
             std::getline(std::cin, line);
             const auto i = line.find("moves");
-            if (pos == "startpos") {
-                engine.set_position(pos);
-            } else if (pos == "fen") {
-                engine.set_position(line.substr(0, i));
-            } else {
+            if (pos == "fen") pos = line.substr(0, i);
+            else if (pos != "startpos") pos.clear();
+            if (!engine.set_position(pos)) {
                 std::cout << "info string invalid position\n";
                 continue;
             }

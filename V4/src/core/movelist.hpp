@@ -2,6 +2,7 @@
 
 #include "move.hpp"
 #include <array>
+#include <utility>
 #include <vector>
 
 class MoveList {
@@ -14,6 +15,21 @@ class MoveList {
     Move* data() { return expanded.empty() ? local.data() : expanded.data(); }
 
 public:
+    MoveList() = default;
+    MoveList(const MoveList&) = default;
+    MoveList& operator=(const MoveList&) = default;
+
+    MoveList(MoveList&& other) noexcept { *this = std::move(other); }
+    MoveList& operator=(MoveList&& other) noexcept {
+        if (this != &other) {
+            local = other.local;
+            expanded = std::move(other.expanded);
+            cnt = other.cnt;
+            other.clear();
+        }
+        return *this;
+    }
+
     Move& operator[](int i);
     void clear();
     int size() const { return cnt; }

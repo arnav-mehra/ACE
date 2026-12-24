@@ -31,7 +31,13 @@ int main() {
     if (list.size() != 220 || list[219].get_flag() != Flag::CASTLE) return 1;
     list.sort();
     if (list[0].get_flag() != Flag::QUEEN_PROMO || list[219].get_raw() != 1) return 1;
-    list.clear();
+    MoveList transferred(std::move(list));
+    if (list.size() != 0 || transferred.size() != 220 || transferred[219].get_raw() != 1) return 1;
+    MoveList assigned;
+    assigned = std::move(transferred);
+    if (transferred.size() != 0 || assigned.size() != 220 || assigned[219].get_raw() != 1) return 1;
+    transferred.add(Move(12));
+    if (transferred.size() != 1 || transferred[0].get_raw() != 12) return 1;
     list.add(Move(42));
     if (list.size() != 1 || list[0].get_raw() != 42) return 1;
 

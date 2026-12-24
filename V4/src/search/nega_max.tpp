@@ -12,7 +12,7 @@ MoveScore Search::nega_max(
     counters.node_depth_hist[depth]++;
     counters.negamax_nodes++;
 
-    if (stop_search) {
+    if (should_stop()) {
         return { Move(), 0 };
     }
 
@@ -76,6 +76,7 @@ MoveScore Search::nega_max(
             null_best.score *= -1;
 
             in_null_search = was_in_null_search;
+            if (stop_search) return { Move(), 0 };
 
             if (null_best.score >= beta) {
                 counters.null_cutoffs++;

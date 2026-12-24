@@ -6,12 +6,20 @@
 #include "score.hpp"
 
 #include <array>
-#include <atomic>
+#include <chrono>
 #include <functional>
+#include <optional>
 
 using SearchReport = std::function<void(U16 depth, MoveScore result)>;
 
 enum class SearchMode { AlphaBeta, PVS };
+
+struct SearchLimits {
+    U16 depth = MAX_DEPTH;
+    std::optional<double> seconds;
+
+    static double clock_budget(double remaining, double increment, int moves_to_go = 20);
+};
 
 struct SearchStats {
     std::array<U64, MAX_DEPTH + 1> node_depth_hist{};
@@ -38,7 +46,12 @@ public:
     template<class Color>
     MoveScore run(Board& board, Context& ctx, U16 depth,
                   double time_left = 900.0, double increment = 0.0,
-                  const SearchReport& report = {});
+                  const SearchReport& report = {}) {
+        return run<Color>(board, ctx, {depth, SearchLimits::clock_budget(time_left, increment)}, report);
+    }
+
+    template<class Color>
+    MoveScore run(Board&, Context&, SearchLimits, const SearchReport& report = {});
 
 private:
     KillerTable killers;
@@ -46,7 +59,11 @@ private:
     SearchMode mode;
     SearchStats counters;
     bool in_null_search = false;
-    std::atomic<bool> stop_search = false;
+    using Clock = std::chrono::steady_clock;
+    Clock::time_point deadline;
+    bool stop_search = false;
+    U64 visited = 0;
+    bool should_stop();
 
     template<class Color>
     MoveScore nega_max(Board&, Context&, U16 depth, I16 alpha, I16 beta, int ply,

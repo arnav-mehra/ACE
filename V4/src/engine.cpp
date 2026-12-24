@@ -51,6 +51,10 @@ bool Engine::play(std::string_view notation) {
 }
 
 MoveScore Engine::search(U16 depth, double time_left, double increment, const SearchReport& report) {
-    return white ? searcher.run<White>(position, ctx, depth, time_left, increment, report)
-                 : searcher.run<Black>(position, ctx, depth, time_left, increment, report);
+    return search({depth, SearchLimits::clock_budget(time_left, increment)}, report);
+}
+
+MoveScore Engine::search(SearchLimits limits, const SearchReport& report) {
+    return white ? searcher.run<White>(position, ctx, limits, report)
+                 : searcher.run<Black>(position, ctx, limits, report);
 }

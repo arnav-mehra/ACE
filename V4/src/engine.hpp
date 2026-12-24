@@ -14,6 +14,8 @@ public:
     MoveScore search(U16 depth, double time_left = 900.0, double increment = 0.0,
                      const SearchReport& report = {});
 
+    MoveScore search(SearchLimits limits, const SearchReport& report = {});
+
     bool white_to_move() const { return white; }
     const Board& board() const { return position; }
     const Context& context() const { return ctx; }

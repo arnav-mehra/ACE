@@ -60,6 +60,21 @@ class UciTest(unittest.TestCase):
         self.send("go depth 2")
         self.assertEqual(self.until("bestmove ")[-1], first)
 
+    def test_fixed_time(self):
+        self.send("position startpos")
+        self.send("go movetime 30 depth 12")
+        self.assertNotEqual(self.until("bestmove ", timeout=1)[-1], "bestmove 0000")
+
+    def test_zero_time_returns_legal_fallback(self):
+        self.send("position fen k7/8/q4Q2/8/K7/8/8/1r6 w - - 0 1")
+        self.send("go movetime 0")
+        self.assertEqual(self.until("bestmove "), ["bestmove f6a6"])
+
+    def test_clock_caps_large_increment(self):
+        self.send("position startpos moves e2e4")
+        self.send("go depth 12 wtime 900000 btime 40 binc 60000 movestogo 1")
+        self.assertNotEqual(self.until("bestmove ", timeout=1)[-1], "bestmove 0000")
+
 
 if __name__ == "__main__":
     unittest.main()

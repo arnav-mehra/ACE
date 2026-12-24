@@ -6,11 +6,24 @@
 #include <algorithm>
 #include <limits>
 #include <chrono>
-#include <future>
 
 namespace {
 constexpr int SCORE_INF = std::numeric_limits<I16>::max();
 constexpr U16 NULL_DEPTH_REDUCTION = 3;
+}
+
+double SearchLimits::clock_budget(double remaining, double increment, int moves_to_go) {
+    // The increment only arrives after we play. Leave a small margin for the GUI.
+    remaining = std::max(0.0, remaining);
+    const double reserve = std::min(0.1, remaining * 0.05);
+    const double target = remaining / std::max(1, moves_to_go) + 0.8 * std::max(0.0, increment);
+    return std::min(target, remaining - reserve);
+}
+
+bool Search::should_stop() {
+    // Avoid reading the clock on every node, including quiescence nodes.
+    if ((visited++ & 255) == 0 && Clock::now() >= deadline) stop_search = true;
+    return stop_search;
 }
 
 void Search::clear_tables() {
@@ -32,5 +45,5 @@ SearchStats Search::stats() const {
 #include "nega_max.tpp"
 #include "timed_search.tpp"
 
-template MoveScore Search::run<White>(Board&, Context&, U16, double, double, const SearchReport&);
-template MoveScore Search::run<Black>(Board&, Context&, U16, double, double, const SearchReport&);
+template MoveScore Search::run<White>(Board&, Context&, SearchLimits, const SearchReport&);
+template MoveScore Search::run<Black>(Board&, Context&, SearchLimits, const SearchReport&);

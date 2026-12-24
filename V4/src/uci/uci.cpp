@@ -88,10 +88,10 @@ void uci::run() {
             std::string ln; std::getline(std::cin, ln); // eat args
             std::stringstream ss(ln);
 
-            int wtime = 900000, winc = 0, btime = 900000, binc = 0;
-            int movestogo = 50;
+            int wtime = -1, winc = 0, btime = -1, binc = 0;
+            int movestogo = 20;
             int depth = MAX_DEPTH;
-            int nodes, mate, movetime; // don't care about these
+            int nodes, mate, movetime = -1;
             bool is_infinite = false;
 
             std::string cmd;
@@ -110,8 +110,15 @@ void uci::run() {
 
             const auto time = engine.white_to_move() ? wtime : btime;
             const auto increment = engine.white_to_move() ? winc : binc;
-            best_move = engine.search(std::clamp(depth, 1, MAX_DEPTH),
-                                      time / 1000.0, increment / 1000.0, report_iteration).move;
+            SearchLimits limits;
+            limits.depth = std::clamp(depth, 1, MAX_DEPTH);
+            if (!is_infinite) {
+                if (movetime >= 0) limits.seconds = movetime / 1000.0;
+                else if (time >= 0) {
+                    limits.seconds = SearchLimits::clock_budget(time / 1000.0, increment / 1000.0, movestogo);
+                }
+            }
+            best_move = engine.search(limits, report_iteration).move;
             if (!is_infinite) report_best_move(best_move);
         }
         if (s == "stop") {

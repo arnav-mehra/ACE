@@ -9,7 +9,7 @@ I16 Search::quiesce(
     constexpr bool turn = std::is_same<Color, White>::value;
     counters.quiesce_nodes++;
 
-    if (stop_search) return 0;
+    if (should_stop()) return 0;
 
     const bool in_check = b.get_checks<Color>() != 0;
     const bool draw = b.insufficient_material() || b.draw_history().is_draw();
@@ -51,6 +51,8 @@ I16 Search::quiesce(
 
         // undo move
         b.undo_move<Color>(move);
+
+        if (stop_search) return 0;
 
         // use new evaluation
         if (local_eval >= beta) return beta;

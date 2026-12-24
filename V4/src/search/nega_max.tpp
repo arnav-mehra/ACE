@@ -15,7 +15,7 @@ MoveScore Search::nega_max(
         return { Move(), 0 };
     }
 
-    if (DrawTable::is_draw()) {
+    if (b.draw_history().is_draw()) {
         return { Move(), 0 };
     }
 
@@ -154,7 +154,7 @@ MoveScore Search::nega_scout(
     I16 og_alpha = alpha;
     I16 og_beta = beta;
 
-    if (DrawTable::is_draw()) {
+    if (b.draw_history().is_draw()) {
         return { Move(), 0 };
     }
 

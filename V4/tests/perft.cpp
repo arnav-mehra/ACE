@@ -32,7 +32,8 @@ int main() {
             ++depth;
             auto actual = white ? Perft::_run<White>(board, ctx, depth, stats)
                                 : Perft::_run<Black>(board, ctx, depth, stats);
-            if (actual != expected || !(board == original)) {
+            if (actual != expected || !(board == original) ||
+                board.draw_history().get_rule_stats() != std::pair{1, 0}) {
                 std::cerr << test.fen << " at depth " << depth << " expected "
                           << expected << " nodes, got " << actual << '\n';
                 return 1;

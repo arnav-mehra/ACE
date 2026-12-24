@@ -135,7 +135,7 @@ Context Board::do_move(Move& m, Context& old_ctx) {
         this->do_promo<Color>(ctx, fg, capt, from, to);
     }
 
-    DrawTable::push_position(m, ctx.hash);
+    history.push_position(m, ctx.hash);
 
     return ctx;
 }

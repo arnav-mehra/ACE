@@ -73,5 +73,5 @@ void Board::undo_move(Move& m) {
         this->undo_promo<Color>(fg, capt, from, to);
     }
 
-    DrawTable::pop_position();
+    history.pop_position();
 }

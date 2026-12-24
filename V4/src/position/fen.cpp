@@ -117,7 +117,7 @@ Context Board::from_fen(std::string fen_str, bool& turn) {
 
     // clear/reset draw table with new context
 
-    DrawTable::clear(ctx);
+    history.reset(ctx.hash);
 
     return ctx;
 }

@@ -1,90 +1,56 @@
 #pragma once
 
-#include "core/types.hpp"
 #include "core/move.hpp"
-#include "context.hpp"
-
-#include <array>
 #include <iostream>
+#include <utility>
+#include <vector>
 
-// NOTES: 
-//  - this is a very naive implementation of a draw table.
-//  - castles are part of the 50-rule, but currently aren't.
-
-namespace DrawTable {
-
+class DrawHistory {
     struct Entry {
-        U32 is_reversable;
-        U32 sub_hash;
+        U32 hash;
+        std::size_t last_irreversible;
     };
 
-    inline std::array<Entry, 1024> history;
-    inline int cnt = 0;
-    inline int last_non_reversable = 0;
+    std::vector<Entry> history;
 
-    // add position, then return if a draw is detected.
+public:
+    void reset(U64 hash) {
+        history.clear();
+        history.push_back({U32(hash), 0});
+    }
 
-    inline void push_position(Move& last_move, U64& hash) {
-        U32 sub_hash = (U32)hash;
-        U32 is_reversable = last_move.get_reversable();
+    void push_position(Move& move, U64 hash) {
+        const auto last = move.get_reversable()
+            ? history.back().last_irreversible : history.size();
+        history.push_back({U32(hash), last});
+    }
 
-        if (!is_reversable) {
-            last_non_reversable = cnt;
+    void pop_position() {
+        history.pop_back();
+    }
+
+    std::pair<int, int> get_rule_stats() const {
+        const auto& current = history.back();
+        int repetitions = 0;
+        for (auto i = current.last_irreversible; i < history.size(); ++i) {
+            repetitions += history[i].hash == current.hash;
         }
-
-        history[cnt++] = { is_reversable, sub_hash };
+        return {repetitions, int(history.size() - 1 - current.last_irreversible)};
     }
 
-    inline void pop_position() {
-        cnt--;
-        // item removed was the last non-reversable move, find the new one.
-        if (cnt == last_non_reversable) {
-            last_non_reversable--;
-            while (history[last_non_reversable].is_reversable) {
-                last_non_reversable--;
-            }
+    bool is_draw() const {
+        const auto [repetitions, halfmoves] = get_rule_stats();
+        return repetitions >= 3 || halfmoves >= 100;
+    }
+
+    void print() const {
+        for (std::size_t i = 0; i < history.size(); ++i) {
+            std::cout << i << ": " << (i != history[i].last_irreversible) << " "
+                      << std::hex << history[i].hash << std::dec << '\n';
         }
-    }
-
-    // get position repeats and consecutive reversable move counts.
-    inline std::pair<int, int> get_rule_stats() {
-        int reps = 1;
-        U32 target_sub_hash = history[cnt - 1].sub_hash;
-
-        for (int ptr = cnt - 2; ptr >= last_non_reversable; ptr--) {
-            reps += (history[ptr].sub_hash == target_sub_hash);
-        }
-
-        int reversable_cnt = cnt - 1 - last_non_reversable;
-
-        return { reps, reversable_cnt };
-    }
-
-    // check if the last move caused a 3-fold or 50-move draw
-    inline bool is_draw() {
-        auto [ reps, reversable_cnt ] = get_rule_stats();
-        bool is_fifty_move = reversable_cnt >= 100;
-        bool is_three_fold = reps >= 3;
-        return is_three_fold | is_fifty_move;
-    }
-
-    inline void clear(Context& init_ctx) {
-        U32 sub_hash = (U32)init_ctx.hash;
-        history[0] = { false, sub_hash };
-        last_non_reversable = 0;
-        cnt = 1;
-    }
-
-    inline void print() {
-        for (int i = 0; i < cnt; i++) {
-            std::cout << i << ": "
-                      << history[i].is_reversable << " "
-                      << std::hex << history[i].sub_hash << std::dec << "\n";
-        }
-        auto [ reps, reversable_cnt ] = get_rule_stats();
-        std::cout << "reps: " << reps << "\n";
-        std::cout << "last_non_reversable: " << last_non_reversable << '\n';
-        std::cout << "reversable_cnt: " << reversable_cnt << "\n";
-        std::cout << "is_draw(): " << is_draw() << "\n";
+        const auto [repetitions, halfmoves] = get_rule_stats();
+        std::cout << "reps: " << repetitions << "\nlast_non_reversable: "
+                  << history.back().last_irreversible << "\nreversable_cnt: "
+                  << halfmoves << "\nis_draw(): " << is_draw() << '\n';
     }
 };

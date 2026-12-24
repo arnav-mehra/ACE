@@ -193,7 +193,7 @@ void uci::run() {
                 ml.print();
             }
             if (type.compare("drawtable") == 0) {
-                DrawTable::print();
+                b.draw_history().print();
             }
             continue;
         }

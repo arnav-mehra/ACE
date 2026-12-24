@@ -14,9 +14,11 @@
 class Board {
     std::array<U64, NUM_BITBOARDS> bitboards; // [Piece]
     BoardArr board;
+    DrawHistory history;
 
 public:
     Board() {}
+    const DrawHistory& draw_history() const { return history; }
 
     // getters + setters
 

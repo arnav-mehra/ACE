@@ -18,6 +18,31 @@ int main() {
     fresh.gen_moves<White, GenType::PSEUDOS>(initial_moves, initial);
     if (!initial.hash || initial_moves.size() != 20) return 1;
 
+    Perft::Stats divide{1, {}};
+    Perft::_run<White>(fresh, initial, 1, divide);
+    if (divide.move_hist.size() != 20 || divide.move_hist.at("e2e4") != 1) return 1;
+    auto promo = fresh.from_fen("1r5k/P7/8/8/8/8/8/7K w - - 0 1", white);
+    Perft::_run<White>(fresh, promo, 1, divide);
+    if (divide.move_hist.contains("e2e4")) return 1;
+    for (char piece : std::string("nbrq")) {
+        if (divide.move_hist.at(std::string("a7a8") + piece) != 1 ||
+            divide.move_hist.at(std::string("a7b8") + piece) != 1) return 1;
+    }
+    std::istringstream solution("a7b8q: 5000000000");
+    Perft::compare(Perft::read_solution(solution), {{"a7b8q", 5000000000ULL}});
+    auto rejected = [](auto check) {
+        try { check(); } catch (const std::runtime_error&) { return true; }
+        return false;
+    };
+    if (!rejected([] { Perft::read_solution_file(""); }) ||
+        !rejected([] { Perft::compare({}, {{"e2e4", 0}}); }) ||
+        !rejected([] { Perft::compare({{"e2e4", 0}}, {}); }) ||
+        !rejected([] { Perft::compare({{"e2e4", 1}}, {{"e2e4", 2}}); })) return 1;
+    for (auto text : {"", "e2e4: -1", "e2e4: 1x", "e2e4: 1\ne2e4: 2"}) {
+        std::istringstream bad(text);
+        if (!rejected([&] { Perft::read_solution(bad); })) return 1;
+    }
+
     // Exercise the old 216-entry boundary, including a promotion group
     // straddling it and both paths through the castling helper.
     MoveList list;

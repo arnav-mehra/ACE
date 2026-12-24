@@ -2,145 +2,96 @@
 
 #include "position/board.hpp"
 #include "position/context.hpp"
-#include "core/conversion.hpp"
-#include <unordered_map>
+#include <charconv>
+#include <chrono>
 #include <fstream>
+#include <iostream>
+#include <map>
+#include <sstream>
+#include <stdexcept>
 #include <string>
 
 namespace Perft {
-    struct Stats {
-        int flag_hist[14] = {};
-        int move_hist[64 * 64 * 8] = {};
-        int checks = 0;
-        int checkmates = 0;
-        int init_depth;
+    using Histogram = std::map<std::string, U64>;
 
-        void add_move(Move m, int res) {
-            int sq = (m.get_raw() >> 4) & 0b111111111111;
-            if (m.get_flag() >= Flag::KNIGHT_PROMO) {
-                int promo_pc = (int)m.get_flag() - 2;
-                sq |= promo_pc << 12;
-            }
-            this->move_hist[sq] += res;
-        }
+    struct Stats {
+        int init_depth = 0;
+        Histogram move_hist;
     };
 
-    void read_solution_file(
-        std::string fname,
-        std::unordered_map<std::string, int> &solution_hist,
-        bool CMP_TO_SOLUTION
-    ) {
-        if (!CMP_TO_SOLUTION) return;
-
-        std::ifstream infile(fname);
-        std::string move; int cnt;
-        while (infile >> move >> cnt) {
-            solution_hist.insert({move, cnt});
+    inline Histogram read_solution(std::istream& input) {
+        Histogram result;
+        std::string line;
+        while (std::getline(input, line)) {
+            std::istringstream row(line);
+            std::string move, count, extra;
+            if (!(row >> move)) continue;
+            if (move.size() < 2 || move.back() != ':' || !(row >> count) || row >> extra)
+                throw std::runtime_error("Invalid perft row: " + line);
+            move.pop_back();
+            U64 nodes;
+            const auto end = count.data() + count.size();
+            const auto [ptr, ec] = std::from_chars(count.data(), end, nodes);
+            if (ec != std::errc{} || ptr != end || !result.emplace(move, nodes).second)
+                throw std::runtime_error("Invalid or duplicate perft row: " + line);
         }
+        if (input.bad() || result.empty()) throw std::runtime_error("Unreadable or empty perft solution");
+        return result;
     }
 
-    void print_hist_output(
-        Stats &stats,
-        std::unordered_map<std::string, int> &solution_hist,
-        bool CMP_TO_SOLUTION
-    ) {
-        std::unordered_map<std::string, int> my_hist;
+    inline Histogram read_solution_file(const std::string& path) {
+        std::ifstream file(path);
+        if (!file) throw std::runtime_error("Cannot open perft solution: " + path);
+        return read_solution(file);
+    }
 
-        for (int i = 0; i < 64 * 64 * 8; i++) {
-            int cnt = stats.move_hist[i];
-            if (cnt == 0) continue;
-
-            std::string str = square_num_to_string((i >> 6) & 0b111111)
-                            + square_num_to_string(i & 0b111111);
-            char piece_char_map[5] = {' ', 'n', 'b', 'r', 'q'};
-            if ((i >> 12) != 0) str += piece_char_map[i >> 12];
-            str += ":";
-
-            my_hist[str] = cnt;
-
-            if (CMP_TO_SOLUTION) {
-                if (solution_hist.find(str) == solution_hist.end()) {
-                    std::cout << str << " " << cnt << " vs 0\n";
-                } else if (solution_hist[str] != cnt) {
-                    std::cout << str << " " << cnt << " vs " << solution_hist[str] << '\n'; 
-                }
-            }
+    inline void compare(const Histogram& actual, const Histogram& expected) {
+        for (const auto& [move, nodes] : expected) {
+            auto found = actual.find(move);
+            if (found == actual.end()) throw std::runtime_error("Missing move: " + move);
+            if (found->second != nodes)
+                throw std::runtime_error(move + ": expected " + std::to_string(nodes)
+                                         + ", got " + std::to_string(found->second));
         }
-
-        if (CMP_TO_SOLUTION) {
-            for (auto& [move, cnt] : solution_hist) {
-                if (my_hist.find(move) == my_hist.end()) {
-                    std::cout << move << " 0 vs " << cnt << "\n";
-                }
-            }
-        }
+        for (const auto& [move, nodes] : actual)
+            if (!expected.contains(move)) throw std::runtime_error("Unexpected move: " + move);
     }
 
     template<class Color>
     U64 _run(Board& b, Context& ctx, int depth, Stats& stats) {
         constexpr bool turn = std::is_same<Color, White>::value;
-
-        if (depth == 0) {
-            // ps.checks += b.is_check<Color>();
-            // MoveList ml; b.gen_moves<Color>(ml);
-            // int legals = 0;
-            // for (int i = 0; i < ml.size(); i++) {
-            //     b.do_move<Color>(ml[i]);
-            //     legals += !b.is_check<Color>();
-            //     b.undo_move<Color>(ml[i]);
-            // }
-            // ps.checkmates += legals == 0;
-
-            return 1;
-        }
+        if (depth == 0) return 1;
+        if (depth == stats.init_depth) stats.move_hist.clear();
 
         MoveList ml;
         b.gen_moves<Color, GenType::PSEUDOS>(ml, ctx);
-
         U64 cnt = 0;
         for (int i = 0; i < ml.size(); i++) {
             Context new_ctx = b.do_move<Color>(ml[i], ctx);
-
-            if (b.get_checks<Color>() == 0ULL) { // filter out illegal moves
+            if (b.get_checks<Color>() == 0ULL) {
                 U64 res = turn ? _run<Black>(b, new_ctx, depth - 1, stats)
                                : _run<White>(b, new_ctx, depth - 1, stats);
-                // if (depth == stats.init_depth) stats.add_move(ml[i], res);
+                if (depth == stats.init_depth) stats.move_hist[ml[i].to_string()] = res;
                 cnt += res;
             }
-
             b.undo_move<Color>(ml[i]);
         }
-
-        // stats.checkmates += cnt == 0; // no legal moves == checkmate.
         return cnt;
     }
 
     template<class Color>
-    void run(Board& b, Context& ctx, int depth, std::string solution_file = "") {
-        constexpr bool turn = std::is_same<Color, White>::value;
-
-        bool CMP_TO_SOLUTION = solution_file.size() != 0;
-        std::unordered_map<std::string, int> solution_hist;
-        read_solution_file(solution_file, solution_hist, CMP_TO_SOLUTION);
-
-        Stats stats; stats.init_depth = depth;
-
-        auto start = std::chrono::system_clock::now();
+    void run(Board& b, Context& ctx, int depth, const std::string& solution_file = "") {
+        if (depth < 0) throw std::invalid_argument("Negative perft depth");
+        Stats stats{depth, {}};
+        using Clock = std::chrono::steady_clock;
+        auto start = Clock::now();
         U64 res = _run<Color>(b, ctx, depth, stats);
-        auto end = std::chrono::system_clock::now();
-        std::chrono::duration<double> t_sec = end - start;
-        // std::cout << "PERFT " << depth << ": " << res << "\n\n";
-        std::cout << t_sec.count() << " s\n";
-        std::cout << (res / t_sec.count()) << " n/s\n";
-
-        // std::cout << "CHECKS: " << stats.checks << '\n'; 
-        // std::cout << "CHECKMATE: " << stats.checkmates << "\n\n";
-        // for (int i = 0; i < 14; i++) {
-        //     std::cout << FLAG_NAMES[i] << ": " << stats.flag_hist[i] << '\n'; 
-        // } std::cout << '\n';
-
-        print_hist_output(stats, solution_hist, CMP_TO_SOLUTION);
-
-        std::cout << "Nodes searched: " << res << '\n';    
+        std::chrono::duration<double> elapsed = Clock::now() - start;
+        if (!solution_file.empty()) compare(stats.move_hist, read_solution_file(solution_file));
+        else for (const auto& [move, nodes] : stats.move_hist)
+            std::cout << move << ": " << nodes << '\n';
+        std::cout << elapsed.count() << " s\n";
+        std::cout << (res / elapsed.count()) << " n/s\n";
+        std::cout << "Nodes searched: " << res << '\n';
     }
-};
+}

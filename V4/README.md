@@ -70,3 +70,9 @@ aspiration=150
 
 C++ callers can construct `Engine` with a `Parameters` value or the result of
 `Parameters::load(path)`. The engine keeps a validated copy across position loads.
+
+## Automated tuning
+
+See the [tuning guide](tuning/README.md) for a runnable grid search, PeSTO
+fitting, held-out measurements and paired games. The tools save candidate
+profiles separately and never edit the engine's defaults.

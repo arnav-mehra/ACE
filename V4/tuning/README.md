@@ -1,0 +1,106 @@
+# V4 tuning
+
+Run the commands below from V4. Use a release build for measurements. Python
+3.9+ and the standard library are sufficient for grid searches. PeSTO fitting
+and games also need the Python `chess` package (`python3 -m pip install chess`).
+
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --parallel
+build/mychess --list-params
+python3 tuning/tune.py --vary aspiration=100,200,300 --vary null_margin=0,50 \
+  --depth 4 --objective nodes --max-loss 0.5 --repeats 3 --out build/sweep
+build/mychess --params build/sweep/selected.cfg
+```
+
+The last command starts the UCI engine with the selected settings. Omit
+`--params` to play with stock V4. Supply `--probe build/release/tune_probe`
+to use a different build directory. Use a fresh output path for every run.
+
+## How selection works
+
+1. The tuner sorts and shuffles distinct positions using seed 42 and reserves
+   20% for validation. Keep `--data`, `--seed` and `--holdout` unchanged when
+   checking a saved profile. Positions with the same first four FEN fields
+   are rejected as duplicates. Use separate games or opening families when
+   preparing data to avoid closely related positions across splits.
+2. The baseline is V4's compiled defaults or `--base profile.cfg`. Each
+   repeated `--vary` argument adds an axis to a Cartesian product with a
+   maximum of 4,096 combinations. All combinations must be valid. For
+   example, use `--vary null_min_depth=4 --vary null_reduction=2,3,4`.
+   Clock parameters are excluded from fixed-depth grids.
+3. Only training results determine the winner. The objective is minimum
+   mean absolute error in centipawns (`mae`), maximum exact move agreement
+   (`matches`), fewest nodes (`nodes`), or lowest median suite time (`ms`).
+   `--max-loss` is the allowed increase in training MAE relative to baseline,
+   in centipawns, default 0. Baseline wins ties. Use multiple repeats for
+   timing. Candidate order reverses each round. Non-timing results must
+   agree across repeats.
+4. Only the baseline and training winner run on the holdout. The tuner
+   saves the training winner even if validation regresses. Inspect validation
+   and play games before adopting anything. Repeatedly picking winners by
+   holdout performance will overfit that set.
+
+Each run saves the split FENs, replayable profiles, per-position validation
+CSVs and `results.json` with settings, data and binary hashes, counts, scores
+and individual timings. An empty profile means compiled defaults. Profiles
+contain differences from the compiled defaults, including inherited overrides.
+Use the same revision to replay them.
+
+The C++ probe reloads each position with cleared search tables. Timing
+excludes FEN parsing, process startup and transport. Earlier mate stops are
+accepted and mate predictions on centipawn labels are counted separately
+and included at their raw score magnitude. Inspect those outliers. Exact
+move matches can miss equally good alternatives.
+
+## Fit evaluation weights
+
+```sh
+python3 tuning/tune.py --data tuning/sample.csv --depth 0 \
+  --fit-eval 64 256 1024 --out build/fit
+python3 tuning/tune.py --data tuning/sample.csv --depth 5 \
+  --check build/fit/selected.cfg --pairs 2 --out build/check
+```
+
+Use a larger dataset for serious fitting. Depth 0 measures static PeSTO,
+without searching. For each positive ridge penalty, the fitter uses bounded
+coordinate descent on training positions to minimize squared error plus a
+penalty on changes to the baseline weights. Larger penalties keep weights
+nearer their starting values. Material and reachable square weights are fit
+together with fixed phase coefficients and mirrored ranks. Unseen features
+retain their starting values. The C++ engine scores each rounded profile
+using the requested objective and depth.
+
+`--check` measures one existing profile on the same validation split without
+reselecting. Adding `--pairs N` runs the selected candidate against baseline
+at the given search depth with colors reversed. This requires the matching
+`mychess` binary beside the probe. Identical profiles skip self-play. The
+match openings must be distinct and outside the training split.
+
+## Play a separate match
+
+```sh
+python3 tuning/match.py --candidate build/fit/selected.cfg \
+  --movetime-ms 100 --pairs 8 --out build/timed-match
+```
+
+Use `--depth 5` instead of `--movetime-ms` for fixed-depth games. The default
+is depth 4. Fixed move time bypasses the game clock allocation policy.
+`--engine`, `--base` and `--openings` select the executable, opponent profile
+and a CSV with a fen column. The first N openings are played twice. The
+runner saves both profiles, a PGN and `match.json` with game and pair counts.
+It checks moves with python-chess and takes draws on three occurrences or
+100 halfmoves. An engine error aborts the run. Small matches are smoke tests.
+
+## Data
+
+The two bundled samples come from the [Lichess evaluation database](https://database.lichess.org/#evals)
+under CC0. They include 128 positions within ±500 cp and eight separate
+opening positions within ±25 cp. The samples use the first line of a
+deepest available Stockfish evaluation at depth 30 or higher and at least
+one million nodes. The original FENs omit game history and counters.
+
+Custom reference CSVs need columns `fen`, `white_cp` and `bestmove`.
+Give four or six FEN fields, integer scores from White's perspective and
+standard UCI moves including promotion suffixes. Keep mate labels separate.
+Extra columns such as reference depth and node count are ignored.

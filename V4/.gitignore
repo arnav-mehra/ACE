@@ -10,3 +10,6 @@ a.out
 *.obj
 *.pdb
 *.dSYM/
+
+# Python tuning tools
+__pycache__/

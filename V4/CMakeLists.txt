@@ -17,12 +17,18 @@ target_link_libraries(mychess PRIVATE my_chess)
 add_executable(bench bench/bench.cpp)
 target_link_libraries(bench PRIVATE my_chess)
 
+add_executable(tune_probe bench/tune_probe.cpp)
+target_link_libraries(tune_probe PRIVATE my_chess)
+
 include(CTest)
 if(BUILD_TESTING)
     find_package(Python3 COMPONENTS Interpreter QUIET)
     if(Python3_Interpreter_FOUND)
         add_test(NAME uci COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tests/uci.py $<TARGET_FILE:mychess>)
         set_tests_properties(uci PROPERTIES TIMEOUT 20)
+        add_test(NAME tuning COMMAND Python3::Interpreter -B
+            ${CMAKE_CURRENT_SOURCE_DIR}/tests/tuning.py $<TARGET_FILE:tune_probe>)
+        set_tests_properties(tuning PROPERTIES TIMEOUT 90)
     endif()
 
     add_executable(perft tests/perft.cpp)

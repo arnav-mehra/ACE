@@ -144,5 +144,12 @@ class UciTest(unittest.TestCase):
         self.send("go depth 1 searchmoves b1a2")
         self.assertEqual(self.until("bestmove ")[-1], "bestmove b1a2")
 
+    def test_invalid_move_rolls_back_position(self):
+        self.send("position startpos moves f2f3 e7e5 g2g4 d8h4")
+        self.send("position startpos moves e2e4 e7e4")
+        self.until("info string invalid move")
+        self.send("go depth 1")
+        self.assertEqual(self.until("bestmove ")[-1], "bestmove 0000")
+
 if __name__ == "__main__":
     unittest.main()

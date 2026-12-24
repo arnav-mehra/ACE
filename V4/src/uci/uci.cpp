@@ -7,6 +7,7 @@
 #include <iostream>
 #include <mutex>
 #include <thread>
+#include <utility>
 #include <sstream>
 #include <string>
 
@@ -81,20 +82,24 @@ void uci::run() {
             const auto i = line.find("moves");
             if (pos == "fen") pos = line.substr(0, i);
             else if (pos != "startpos") pos.clear();
-            if (!engine.set_position(pos)) {
+            Engine next;
+            if (!next.set_position(pos)) {
                 std::cout << "info string invalid position\n";
                 continue;
             }
+            bool valid = true;
             if (i != std::string::npos) {
                 std::istringstream moves(line.substr(i + 5));
                 std::string move;
                 while (moves >> move) {
-                    if (!engine.play(move)) {
+                    if (!next.play(move)) {
+                        valid = false;
                         std::cout << "info string invalid move " << move << '\n';
                         break;
                     }
                 }
             }
+            if (valid) engine = std::move(next);
             continue;
         }
         if (s.compare("go") == 0) {

@@ -44,11 +44,14 @@ MoveScore Search::run(
         fallback = b.first_legal_move<Color>(ctx);
     }
 
+    auto interrupted = [&] {
+        return stop_search || cancellation.stop_requested() || Clock::now() >= deadline;
+    };
     MoveScore best{};
     for (int d = 1; d <= depth; ++d) {
         // A mate found in quiescence may extend past the completed depth.
         if (Mate::is_mate(best.score) && Mate::plies(best.score) < d) break;
-        if (Clock::now() >= deadline) break;
+        if (interrupted()) break;
 
         constexpr int INIT_ASPIRATION = 300;
         const int margin = d == 2 ? INIT_ASPIRATION : INIT_ASPIRATION / d;
@@ -59,6 +62,7 @@ MoveScore Search::run(
 
         // Keep the last completed result until a retry finishes in bounds.
         if (d > 1 && (result.score <= alpha || result.score >= beta)) {
+            if (interrupted()) break;
             result = nega_max<Color>(b, ctx, d, -SCORE_INF, SCORE_INF, 0, best.move);
             if (stop_search) break;
         }

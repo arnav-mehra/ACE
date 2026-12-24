@@ -52,4 +52,16 @@ int main() {
     if (hash != second.context().hash || first.context().hash != initial_hash) return 1;
     first.set_position("startpos");
     if (first.board().draw_history().is_draw() || first.play("e2e5")) return 1;
+
+    Engine cancelled;
+    if (!cancelled.set_position("7k/8/8/8/8/8/8/K7 w - - 0 1")) return 1;
+    std::stop_source source;
+    SearchLimits limits;
+    limits.stop = source.get_token();
+    int reports = 0;
+    auto result = cancelled.search(limits, [&](U16, MoveScore) {
+        ++reports;
+        source.request_stop();
+    });
+    if (reports != 1 || !result.move.get_raw()) return 1;
 }

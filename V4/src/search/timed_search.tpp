@@ -1,5 +1,5 @@
 template<class Color>
-MoveScore Search::search(
+MoveScore Search::run(
     Board& b,
     Context& ctx,
     U16 depth,
@@ -7,6 +7,8 @@ MoveScore Search::search(
     double increment
 ) {
     constexpr bool turn = std::is_same<Color, White>::value;
+
+    depth = std::clamp<U16>(depth, 1, MAX_DEPTH);
 
     // estimate time to move.
 
@@ -20,7 +22,7 @@ MoveScore Search::search(
 
     // initial search.
 
-    Search::stop_search = false;
+    stop_search = false;
     MoveScore best = nega_max<Color>(b, ctx, 1, -SCORE_INF, SCORE_INF);
 
     // iterative deepening.
@@ -39,10 +41,11 @@ MoveScore Search::search(
 
         // Create async thread
 
-        Search::stop_search = false;
+        stop_search = false;
         std::future<MoveScore> fut = std::async(
             std::launch::async,
-            nega_max<Color>,
+            &Search::nega_max<Color>,
+            this,
             std::ref(b),
             std::ref(ctx),
             d,
@@ -55,7 +58,7 @@ MoveScore Search::search(
 
         switch (status) {
             case std::future_status::timeout: {
-                Search::stop_search = true;
+                stop_search = true;
                 return best;
             }
             case std::future_status::deferred:

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "core/types.hpp"
+#include <vector>
 #include "core/move.hpp"
 
 struct MoveScore {
@@ -10,19 +10,19 @@ struct MoveScore {
 
 constexpr bool USE_TRANSPOSITION_TABLE = true;
 
-namespace TranspositionTable {
+struct TranspositionTable {
 
     // Constants
 
-    constexpr size_t IDX_BITS = 20;
-    constexpr U64    IDX_MASK = ((1ULL << IDX_BITS) - 1ULL);
-    constexpr U64    HV_MASK  = ~IDX_MASK;
-    constexpr size_t TT_SIZE  = 1ULL << IDX_BITS;
+    static constexpr size_t IDX_BITS = 20;
+    static constexpr U64    IDX_MASK = ((1ULL << IDX_BITS) - 1ULL);
+    static constexpr U64    HV_MASK  = ~IDX_MASK;
+    static constexpr size_t TT_SIZE  = 1ULL << IDX_BITS;
 
     // Stats
 
-    inline U64 hits = 0;
-    inline U64 misses = 0;
+    U64 hits = 0;
+    U64 misses = 0;
 
     // Data Structures
 
@@ -51,16 +51,18 @@ namespace TranspositionTable {
         Cell dep_cell; // depth_cell
     };
 
-    inline Entry table[TT_SIZE] = {};
+    // The active negamax path does not probe the table. Allocate on first use.
+    std::vector<Entry> table;
 
     // Functions
 
-    inline Entry* get_entry(U64 hash) {
+    Entry* get_entry(U64 hash) {
+        if (table.empty()) table.resize(TT_SIZE);
         U64 idx = hash & IDX_MASK;
         return &table[idx];
     }
 
-    inline std::pair<bool, Cell*> get_cell(U64 hash, U16 min_depth) {
+    std::pair<bool, Cell*> get_cell(U64 hash, U16 min_depth) {
         if constexpr (!USE_TRANSPOSITION_TABLE) return { false, nullptr };
 
         Entry* entry = get_entry(hash);
@@ -79,7 +81,7 @@ namespace TranspositionTable {
         return { false, rep_cell };
     }
 
-    inline void set_cell(Cell* cell, U64 hash, U16 depth, MoveScore ms, I16 og_alpha, I16 beta) {
+    void set_cell(Cell* cell, U64 hash, U16 depth, MoveScore ms, I16 og_alpha, I16 beta) {
         if constexpr (!USE_TRANSPOSITION_TABLE) return;
 
         cell->hash_depth = (hash & HV_MASK) | (U64)depth;
@@ -90,7 +92,7 @@ namespace TranspositionTable {
                         : NodeType::EXACT;
     }
 
-    inline void clear_cells() {
+    void clear_cells() {
         for (Entry& entry : table) {
             entry.dep_cell.hash_depth = 0ULL;
             entry.rec_cell.hash_depth = 0ULL;

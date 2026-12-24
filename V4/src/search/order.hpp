@@ -24,7 +24,8 @@ namespace MoveOrdering {
         + QUIET_SCORE
         + 1U
     );
-    inline U32 score(Board& board, Move& move, Move& priority, U16 depth) {
+
+    inline U32 score(KillerTable& killers, Board& board, Move& move, Move& priority, U16 depth) {
         if (move.get_masked() == priority.get_masked()) return MAX_SCORE;
 
         const auto piece = board.get_board(move.get_from());
@@ -36,18 +37,18 @@ namespace MoveOrdering {
             const auto bonus = CAPT_SCORE + PC_VALS[int(captured)] - PC_VALS[int(piece)];
             return promotion ? bonus + FLAG_VALS[int(flag)] - 100U : bonus;
         }
-        if (KillerTable::has_quiet(move, depth)) return CAPT_SCORE - 1U;
+        if (killers.has_quiet(move, depth)) return CAPT_SCORE - 1U;
         if (promotion) return CAPT_SCORE - PC_VALS[int(Piece::WHITE_PAWN)] + FLAG_VALS[int(flag)];
 
-        const auto history = KillerTable::history[piece <= Piece::WHITE_KING][move.get_from()][move.get_to()];
+        const auto history = killers.history[piece <= Piece::WHITE_KING][move.get_from()][move.get_to()];
         return std::min(history, QUIET_SCORE);
     }
 
     template<class Color, GenType type>
-    void generate(Board& board, MoveList& moves, Context& ctx, Move priority = {}, U16 depth = 0) {
+    void generate(KillerTable& killers, Board& board, MoveList& moves, Context& ctx, Move priority = {}, U16 depth = 0) {
         board.gen_moves<Color, type>(moves, ctx);
         for (int i = 0; i < moves.size(); ++i) {
-            moves[i].set_score(score(board, moves[i], priority, depth));
+            moves[i].set_score(score(killers, board, moves[i], priority, depth));
         }
         moves.sort();
     }

@@ -6,7 +6,7 @@ I16 Search::quiesce(
     I16 beta
 ) {
     constexpr bool turn = std::is_same<Color, White>::value;
-    quiesce_nodes++;
+    counters.quiesce_nodes++;
 
     I16 eval = (I16)(turn ? 1 : -1) * Evaluate::pestos(b) + (turn ? 10 : -10);
 
@@ -14,7 +14,7 @@ I16 Search::quiesce(
     alpha = std::max(alpha, eval);
 
     MoveList ml;
-    MoveOrdering::generate<Color, GenType::CAPTURES>(b, ml, ctx);
+    MoveOrdering::generate<Color, GenType::CAPTURES>(killers, b, ml, ctx);
     if (ml.size() == 0) return eval;
 
     for (int i = 0; i < ml.size(); i++) {

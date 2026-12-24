@@ -7,9 +7,8 @@ MoveScore Search::nega_max(
     I16 beta
 ) {
     constexpr bool turn = std::is_same<Color, White>::value;
-    const I16 og_alpha = alpha;
-    node_depth_hist[depth]++;
-    negamax_nodes++;
+    counters.node_depth_hist[depth]++;
+    counters.negamax_nodes++;
 
     if (stop_search) {
         return { Move(), 0 };
@@ -26,23 +25,7 @@ MoveScore Search::nega_max(
         return { Move(), score };
     }
 
-    // TT-lookup: to adjust bounds and get priority move.
-
-    // auto [ tt_hit, tt_cell ] = TranspositionTable::get_cell(ctx.hash, depth);
-    // if (tt_hit & (tt_cell->get_depth() >= depth)) {
-    //     switch (tt_cell->node_type) {
-    //         case TranspositionTable::NodeType::EXACT: {
-    //             return { tt_cell->move, tt_cell->score };
-    //         }
-    //         case TranspositionTable::NodeType::LOWER: alpha = std::max(alpha, tt_cell->score);
-    //         case TranspositionTable::NodeType::UPPER: beta  = std::min(beta,  tt_cell->score);
-    //     }
-    //     if (alpha >= beta) {
-    //         KillerTable::add_move(turn, tt_cell->move, depth);
-    //         return { tt_cell->move, tt_cell->score };
-    //     }
-    // }
-    Move priority_move = Move();
+    Move priority_move;
 
     // Null-Move Heuristic
 
@@ -64,7 +47,7 @@ MoveScore Search::nega_max(
             I16 b2 = (I16)std::clamp(1 - bound, -SCORE_INF, SCORE_INF);
 
             in_null_search = true;
-            null_searches++;
+            counters.null_searches++;
 
             Context new_ctx = ctx;
             new_ctx.toggle_hash_turn();
@@ -78,7 +61,7 @@ MoveScore Search::nega_max(
             in_null_search = false;
 
             if (null_best.score >= beta) {
-                null_cutoffs++;
+                counters.null_cutoffs++;
                 return { Move(), beta }; // eval after not moving
             }
         }
@@ -87,7 +70,7 @@ MoveScore Search::nega_max(
     // Tests Moves.
 
     MoveList ml;
-    MoveOrdering::generate<Color, GenType::PSEUDOS>(b, ml, ctx, priority_move, depth);
+    MoveOrdering::generate<Color, GenType::PSEUDOS>(killers, b, ml, ctx, priority_move, depth);
 
     MoveScore best = { Move(), -SCORE_INF };
     I16 legal_move_count = 0;
@@ -120,7 +103,7 @@ MoveScore Search::nega_max(
         }
         alpha = std::max(alpha, best.score);
         if (alpha >= beta) {
-            KillerTable::add_move(turn, move, depth);
+            killers.add_move(turn, move, depth);
             break;
         }
     }
@@ -131,13 +114,6 @@ MoveScore Search::nega_max(
         I16 score = b.get_checks<Color>() ? -SCORE_INF : 0;
         return { Move(), score };
     }
-
-    // TT-update: with new result.
-
-    // TranspositionTable::set_cell(
-    //     tt_cell, ctx.hash, depth,
-    //     best, og_alpha, beta
-    // );
 
     return best;
 }
@@ -160,7 +136,7 @@ MoveScore Search::nega_scout(
 
     // TT-lookup: to adjust bounds and get priority move.
 
-    auto [ tt_hit, tt_cell ] = TranspositionTable::get_cell(ctx.hash, depth);
+    auto [ tt_hit, tt_cell ] = tt.get_cell(ctx.hash, depth);
     if (tt_hit && tt_cell->get_depth() >= depth) {
         switch (tt_cell->node_type) {
             case TranspositionTable::NodeType::EXACT: return { tt_cell->move, tt_cell->score };
@@ -181,7 +157,7 @@ MoveScore Search::nega_scout(
     // Tests Moves.
 
     MoveList ml;
-    MoveOrdering::generate<Color, GenType::PSEUDOS>(b, ml, ctx, priority_move, depth);
+    MoveOrdering::generate<Color, GenType::PSEUDOS>(killers, b, ml, ctx, priority_move, depth);
 
     MoveScore best = { Move(), -SCORE_INF };
     I16 legal_move_count = 0;
@@ -234,7 +210,7 @@ MoveScore Search::nega_scout(
 
     // TT-update: with new result.
 
-    TranspositionTable::set_cell(
+    tt.set_cell(
         tt_cell, ctx.hash, depth,
         best, og_alpha, beta
     );

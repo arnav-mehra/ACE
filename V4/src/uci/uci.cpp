@@ -73,6 +73,7 @@ void play_best_move(
 
 void uci::run() {
     init();
+    Search search;
     Board b;
     bool turn = true;
     Context ctx = b.from_fen("startpos", turn);
@@ -104,12 +105,12 @@ void uci::run() {
             continue; // NOT HANDLED
         }
         if (s.compare("ucinewgame") == 0) {
-            Search::clear_tables();
+            search.clear_tables();
             ctx = b.from_fen("startpos", turn);
             continue; // NOT HANDLED/IGNOREABLE
         }
         if (s.compare("position") == 0) {
-            Search::clear_tables();
+            search.clear_tables();
             std::string pos; std::cin >> pos;
             std::string ln; std::getline(std::cin, ln);
             size_t i = ln.find("moves");
@@ -159,8 +160,8 @@ void uci::run() {
                 else if (cmd.compare("infinite")  == 0) is_infinite = true;
             }
 
-            auto [ move, score ] = turn ? Search::search<White>(b, ctx, depth, wtime / 1000.0, winc / 1000.0)
-                                        : Search::search<Black>(b, ctx, depth, btime / 1000.0, binc / 1000.0);
+            auto [ move, score ] = turn ? search.run<White>(b, ctx, depth, wtime / 1000.0, winc / 1000.0)
+                                        : search.run<Black>(b, ctx, depth, btime / 1000.0, binc / 1000.0);
             best_move = move;
             if (!is_infinite) play_best_move(b, ctx, turn, move);
         }

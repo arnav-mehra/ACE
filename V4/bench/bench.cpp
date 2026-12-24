@@ -18,13 +18,14 @@ U16 depth = 9;
 
 int main(int argc, char** argv) {
     init();
+    Search search;
 
     bool turn = true;
     Context ctx = b.from_fen("8/4r3/p3r3/P2bBkp1/1P6/2P3Pp/4R2P/4R1K1 w - - 7 49", turn);
 
-    auto [ move, score ] = Search::search<White>(b, ctx, 10);
+    auto [ move, score ] = search.run<White>(b, ctx, 10);
     std::cout << "info string: " << score << "\n";
-    time_fn([]() {
+    time_fn([&]() {
         
 
         string testing_fen[] = {
@@ -39,35 +40,35 @@ int main(int argc, char** argv) {
 
         for (string& fen : testing_fen) {
             bool turn;
-            Search::clear_tables();
+            search.clear_tables();
             Context ctx = b.from_fen(fen, turn);
-            if (turn) Search::search<White>(b, ctx, depth);
-                 else Search::search<Black>(b, ctx, depth);
+            if (turn) search.run<White>(b, ctx, depth);
+                 else search.run<Black>(b, ctx, depth);
             // if (turn) Perft::run<White>(b, ctx, depth);
             //      else Perft::run<Black>(b, ctx, depth);
         }
     });
 
     U64 num = 0, den = 0;
-    U64 negamax_nodes = 0;
+    const auto stats = search.stats();
     for (int i = 0; i <= depth; i++) {
-        if (i != depth) num += Search::node_depth_hist[i];
-        if (i != 0) den += Search::node_depth_hist[i];
+        if (i != depth) num += stats.node_depth_hist[i];
+        if (i != 0) den += stats.node_depth_hist[i];
     }
-    std::cout << "\nnodes:\t" << (Search::negamax_nodes + Search::quiesce_nodes)
+    std::cout << "\nnodes:\t" << (stats.negamax_nodes + stats.quiesce_nodes)
               << "\nbf:\t" << (num + 0.0) / (den + 0.0)
               << "\n";
 
-    std::cout << "\nNull Move Searches:\t" << Search::null_searches
-              << "\nNull Move Hits:\t" << Search::null_cutoffs
+    std::cout << "\nNull Move Searches:\t" << stats.null_searches
+              << "\nNull Move Hits:\t" << stats.null_cutoffs
               << "\n";
 
-    std::cout << "\nkiller hits:\t"   << KillerTable::hits
-              << "\nkiller misses:\t" << KillerTable::misses
-              << "\nkiller hitrate:\t"  << (KillerTable::hits + 0.0) / (KillerTable::hits + KillerTable::misses + 0.0)
+    std::cout << "\nkiller hits:\t"   << stats.killer_hits
+              << "\nkiller misses:\t" << stats.killer_misses
+              << "\nkiller hitrate:\t"  << (stats.killer_hits + 0.0) / (stats.killer_hits + stats.killer_misses + 0.0)
               << "\n";
 
-    std::cout << "\ntt hits:\t"     << TranspositionTable::hits
-              << "\ntt misses:\t"   << TranspositionTable::misses
-              << "\ntt hitrate:\t"   << (TranspositionTable::hits + 0.0) / (TranspositionTable::hits + TranspositionTable::misses + 0.0);
+    std::cout << "\ntt hits:\t"     << stats.tt_hits
+              << "\ntt misses:\t"   << stats.tt_misses
+              << "\ntt hitrate:\t"   << (stats.tt_hits + 0.0) / (stats.tt_hits + stats.tt_misses + 0.0);
 }

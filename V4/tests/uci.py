@@ -171,5 +171,14 @@ class UciTest(unittest.TestCase):
         self.send("go depth 2")
         self.assertEqual(self.until("bestmove ")[-2], reference)
 
+    def test_bad_limits(self):
+        self.send("go depth 6 btime 100000000000 wtime 0")
+        self.assertEqual(len(self.until("bestmove ")), 1)
+        for invalid in ("nodes -1", "wtime -5", "movetime 2x", "depth", "depth 9999999999999"):
+            self.send("go " + invalid)
+            lines = self.until("bestmove ")
+            self.assertTrue(lines[0].startswith("info string invalid go limit"))
+            self.assertEqual(lines[-1], "bestmove 0000")
+
 if __name__ == "__main__":
     unittest.main()

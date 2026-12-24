@@ -3,6 +3,7 @@
 #include "engine.hpp"
 
 #include <algorithm>
+#include <charconv>
 #include <condition_variable>
 #include <iostream>
 #include <mutex>
@@ -105,27 +106,41 @@ void uci::run() {
         }
         if (s.compare("go") == 0) {
 
-            int wtime = -1, winc = 0, btime = -1, binc = 0;
+            I64 wtime = -1, winc = 0, btime = -1, binc = 0;
             int movestogo = 20;
             int depth = MAX_DEPTH;
-            int mate = 0, movetime = -1;
+            int mate = 0;
+            I64 movetime = -1;
             SearchLimits limits;
             bool is_infinite = false;
 
+            auto read_limit = [&](auto& value) {
+                std::string token;
+                if (!(ss >> token) || token.front() == '-') return false;
+                const auto end = token.data() + token.size();
+                const auto [ptr, ec] = std::from_chars(token.data(), end, value);
+                return ec == std::errc{} && ptr == end;
+            };
+            bool valid = true;
             std::string cmd;
-            while (ss >> cmd) {
+            while (valid && ss >> cmd) {
                 if (cmd == "searchmoves") limits.root_moves.emplace();
-                else if (cmd.compare("wtime")     == 0) ss >> wtime;
-                else if (cmd.compare("btime")     == 0) ss >> btime;
-                else if (cmd.compare("winc")      == 0) ss >> winc;
-                else if (cmd.compare("binc")      == 0) ss >> binc;
-                else if (cmd.compare("movestogo") == 0) ss >> movestogo;
-                else if (cmd.compare("depth")     == 0) ss >> depth;
-                else if (cmd.compare("nodes")     == 0) ss >> limits.nodes;
-                else if (cmd.compare("mate")      == 0) ss >> mate;
-                else if (cmd.compare("movetime")  == 0) ss >> movetime;
-                else if (cmd.compare("infinite")  == 0) is_infinite = true;
+                else if (cmd == "wtime") valid = read_limit(wtime);
+                else if (cmd == "btime") valid = read_limit(btime);
+                else if (cmd == "winc") valid = read_limit(winc);
+                else if (cmd == "binc") valid = read_limit(binc);
+                else if (cmd == "movestogo") valid = read_limit(movestogo) && movestogo > 0;
+                else if (cmd == "depth") valid = read_limit(depth) && depth > 0;
+                else if (cmd == "nodes") valid = read_limit(limits.nodes);
+                else if (cmd == "mate") valid = read_limit(mate) && mate > 0;
+                else if (cmd == "movetime") valid = read_limit(movetime);
+                else if (cmd == "infinite") is_infinite = true;
                 else if (limits.root_moves) limits.root_moves->push_back(cmd);
+            }
+            if (!valid) {
+                std::cout << "info string invalid go limit " << cmd << '\n';
+                report_best_move({});
+                continue;
             }
 
             const auto time = engine.white_to_move() ? wtime : btime;

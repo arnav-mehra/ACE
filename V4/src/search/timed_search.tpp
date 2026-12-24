@@ -9,7 +9,9 @@ MoveScore Search::run(
     deadline = Clock::time_point::max();
     if (limits.seconds) {
         const auto budget = std::chrono::duration<double>(*limits.seconds);
-        deadline = Clock::now() + std::chrono::duration_cast<Clock::duration>(budget);
+        const auto now = Clock::now();
+        if (budget <= Clock::duration::zero()) deadline = now;
+        else if (budget < deadline - now) deadline = now + std::chrono::duration_cast<Clock::duration>(budget);
     }
     if (mate_search != limits.mate_search) {
         // Ordinary results can depend on speculative pruning.

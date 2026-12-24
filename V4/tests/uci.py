@@ -163,5 +163,13 @@ class UciTest(unittest.TestCase):
         self.send("isready")
         self.assertEqual(self.until("readyok"), ["0", "readyok"])
 
+    def test_debug_output_preserves_decimal_scores(self):
+        self.send("position startpos moves e2e4")
+        self.send("go depth 2")
+        reference = self.until("bestmove ")[-2]
+        self.send("print ctx")
+        self.send("go depth 2")
+        self.assertEqual(self.until("bestmove ")[-2], reference)
+
 if __name__ == "__main__":
     unittest.main()

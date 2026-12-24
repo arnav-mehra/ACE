@@ -41,9 +41,11 @@ struct Context {
     }
 
     void print() const {
+        const auto flags = std::cout.flags();
         std::cout << "castling rights: " << int(rights) << '\n';
         std::cout << "hash: " << std::hex << hash << '\n';
         std::cout << "en_passant: " << std::hex << en_passant << '\n';
+        std::cout.flags(flags);
     }
 };
 

@@ -110,7 +110,8 @@ void uci::run() {
 
             std::string cmd;
             while (ss >> cmd) {
-                if      (cmd.compare("wtime")     == 0) ss >> wtime;
+                if (cmd == "searchmoves") limits.root_moves.emplace();
+                else if (cmd.compare("wtime")     == 0) ss >> wtime;
                 else if (cmd.compare("btime")     == 0) ss >> btime;
                 else if (cmd.compare("winc")      == 0) ss >> winc;
                 else if (cmd.compare("binc")      == 0) ss >> binc;
@@ -120,6 +121,7 @@ void uci::run() {
                 else if (cmd.compare("mate")      == 0) ss >> mate;
                 else if (cmd.compare("movetime")  == 0) ss >> movetime;
                 else if (cmd.compare("infinite")  == 0) is_infinite = true;
+                else if (limits.root_moves) limits.root_moves->push_back(cmd);
             }
 
             const auto time = engine.white_to_move() ? wtime : btime;

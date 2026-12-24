@@ -21,6 +21,27 @@ MoveScore Search::run(
     visited = 0;
     node_limit = limits.nodes;
 
+    root_moves = std::move(limits.root_moves);
+    fallback = {};
+    if (root_moves) {
+        MoveList candidates;
+        b.gen_moves<Color, GenType::PSEUDOS>(candidates, ctx);
+        for (int i = 0; i < candidates.size(); ++i) {
+            auto move = candidates[i];
+            if (std::find(root_moves->begin(), root_moves->end(), move.to_string()) == root_moves->end()) continue;
+            b.do_move<Color>(move, ctx);
+            const bool legal = !b.get_checks<Color>();
+            b.undo_move<Color>(move);
+            if (legal) {
+                fallback = move;
+                break;
+            }
+        }
+        if (!fallback.get_raw()) return {};
+    } else {
+        fallback = b.first_legal_move<Color>(ctx);
+    }
+
     MoveScore best{};
     for (int d = 1; d <= depth; ++d) {
         // A mate found in quiescence may extend past the completed depth.
@@ -46,7 +67,7 @@ MoveScore Search::run(
 
     // A very short deadline can expire even before depth one completes.
     if (!best.move.get_raw() && (stop_search || !visited)) {
-        best.move = b.first_legal_move<Color>(ctx);
+        best.move = fallback;
     }
     return best;
 }

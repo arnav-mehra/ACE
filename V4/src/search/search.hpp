@@ -11,6 +11,8 @@
 #include <limits>
 #include <optional>
 #include <stop_token>
+#include <string>
+#include <vector>
 
 using SearchReport = std::function<void(U16 depth, MoveScore result)>;
 
@@ -22,6 +24,7 @@ struct SearchLimits {
     std::stop_token stop{};
     U64 nodes = std::numeric_limits<U64>::max();
     bool mate_search = false;
+    std::optional<std::vector<std::string>> root_moves;
 
     static double clock_budget(double remaining, double increment, int moves_to_go = 20);
 };
@@ -66,6 +69,8 @@ private:
     bool in_null_search = false;
     bool mate_search = false;
     using Clock = std::chrono::steady_clock;
+    std::optional<std::vector<std::string>> root_moves;
+    Move fallback;
     Clock::time_point deadline;
     std::stop_token cancellation;
     bool stop_search = false;

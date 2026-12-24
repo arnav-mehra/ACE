@@ -21,7 +21,8 @@ MoveScore Search::nega_max(
         // UCI still needs a legal move when the root is scored as a draw.
         const bool checked = b.get_checks<Color>() != 0;
         Move move;
-        if (ply == 0 || checked) move = b.first_legal_move<Color>(ctx);
+        if (ply == 0) move = fallback;
+        else if (checked) move = b.first_legal_move<Color>(ctx);
         if (checked && !move.get_raw()) return { Move(), Mate::mated_at(ply) };
         return { draw == DrawHistory::Status::Automatic ? Move{} : move, 0 };
     }
@@ -99,6 +100,10 @@ MoveScore Search::nega_max(
     for (int i = 0; i < ml.size(); i++) {
         // do move
         Move& move = ml[i];
+        if (ply == 0 && root_moves &&
+            std::find(root_moves->begin(), root_moves->end(), move.to_string()) == root_moves->end()) {
+            continue;
+        }
         Context new_ctx = b.do_move<Color>(move, ctx);
 
         // filter out illegal moves

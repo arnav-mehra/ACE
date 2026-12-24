@@ -133,5 +133,16 @@ class UciTest(unittest.TestCase):
         self.assertEqual(lines[-1], "bestmove d4c3")
         self.assertIn("score mate 3", lines[-2])
 
+    def test_searchmoves(self):
+        for command in ("depth 2 searchmoves e2e4", "searchmoves e2e4 movetime 0",
+                        "searchmoves e2e5 e2e4 depth 1"):
+            self.send("go " + command)
+            self.assertEqual(self.until("bestmove ")[-1], "bestmove e2e4")
+        self.send("go searchmoves e2e5 depth 2")
+        self.assertEqual(self.until("bestmove ")[-1], "bestmove 0000")
+        self.send("position fen 7k/8/8/8/8/8/8/KB6 w - - 0 1")
+        self.send("go depth 1 searchmoves b1a2")
+        self.assertEqual(self.until("bestmove ")[-1], "bestmove b1a2")
+
 if __name__ == "__main__":
     unittest.main()

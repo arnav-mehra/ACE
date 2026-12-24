@@ -12,14 +12,14 @@ inline void failure(std::string name) {
     std::cout << "\033[1;31m" << name << "\033[0m" << "\n";
 }
 
-inline void assert(std::string name, bool condition) {
+inline void chess_assert(std::string name, bool condition) {
     if (!condition) {
         failure("ASSERT FAILED: " + name + ".");
         exit(1);
     }
 }
 
-inline void assert(std::function<void(void)> fn, bool condition) {
+inline void chess_assert(std::function<void(void)> fn, bool condition) {
     if (!condition) {
         failure("ASSERT FAILED.");
         fn();

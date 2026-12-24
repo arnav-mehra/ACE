@@ -110,7 +110,7 @@ namespace KMAGICS {
         
         U64& cell = r_attacks[blockers];
         if constexpr (COLLISION_DETECTION) {
-            assert("MAGIC ROOK COLLISION", cell == 0 || cell == attacks);
+            chess_assert("MAGIC ROOK COLLISION", cell == 0 || cell == attacks);
         }
         cell = attacks;
     }
@@ -129,7 +129,7 @@ namespace KMAGICS {
 
         U64& cell = b_attacks[blockers];
         if constexpr (COLLISION_DETECTION) {
-            assert("MAGIC BISHOP COLLISION", cell == 0 || cell == attacks);
+            chess_assert("MAGIC BISHOP COLLISION", cell == 0 || cell == attacks);
         }
         cell = attacks;
     }

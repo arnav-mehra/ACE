@@ -5,7 +5,7 @@ void Board::assert_board_consistency() {
     // BITBOARD self-consistency.
 
     // accidental aggregate miscalculation.
-    assert(
+    chess_assert(
         "WHITE_AGGREGATE",
         bitboards[(int)Piece::WHITE_ALL] == (
             bitboards[(int)Piece::WHITE_PAWN]
@@ -16,7 +16,7 @@ void Board::assert_board_consistency() {
             | bitboards[(int)Piece::WHITE_KING]
         )
     );
-    assert(
+    chess_assert(
         "BLACK_AGGREGATE",
         bitboards[(int)Piece::BLACK_ALL] == (
             bitboards[(int)Piece::BLACK_PAWN]
@@ -30,7 +30,7 @@ void Board::assert_board_consistency() {
 
     // accidental piece non-removal or addition.
     // if piece overlap, additional +1 to pop_count.
-    assert(
+    chess_assert(
         "WHITE_EXCLUSIVITY",
         pop_count(bitboards[(int)Piece::WHITE_ALL]) == (
             pop_count(bitboards[(int)Piece::WHITE_PAWN])
@@ -41,7 +41,7 @@ void Board::assert_board_consistency() {
             + pop_count(bitboards[(int)Piece::WHITE_KING])
         )
     );
-    assert(
+    chess_assert(
         "BLACK_EXCLUSIVITY",
         pop_count(bitboards[(int)Piece::BLACK_ALL]) == (
             pop_count(bitboards[(int)Piece::BLACK_PAWN])
@@ -52,7 +52,7 @@ void Board::assert_board_consistency() {
             + pop_count(bitboards[(int)Piece::BLACK_KING])
         )
     );
-    assert(
+    chess_assert(
         "COLOR_EXCLUSIVITY",
         0ULL == (
             bitboards[(int)Piece::BLACK_ALL]
@@ -68,7 +68,7 @@ void Board::assert_board_consistency() {
         while (cpy) {
             int sq = pop_lsb(cpy);
             std::string name = PIECE_NAMES[pc] + " PRESENCE AT " + std::to_string(sq);
-            assert(name, this->get_board(sq) == (Piece)pc);
+            chess_assert(name, this->get_board(sq) == (Piece)pc);
         }
     }
     // void
@@ -76,25 +76,25 @@ void Board::assert_board_consistency() {
     while (void_bits) {
         int sq = pop_lsb(void_bits);
         std::string name = "VOID AT " + std::to_string(sq);
-        assert(name, this->get_board(sq) == Piece::NA);
+        chess_assert(name, this->get_board(sq) == Piece::NA);
     }
 
     // OTHER
 
     // accidental piece creation.
-    assert(
+    chess_assert(
         "WHITE OVERFLOW",
         pop_count(bitboards[(int)Piece::WHITE_ALL]) <= 16
     );
-    assert(
+    chess_assert(
         "BLACK OVERFLOW",
         pop_count(bitboards[(int)Piece::BLACK_ALL]) <= 16
     );
-    assert(
+    chess_assert(
         "WHITE PAWN OVERFLOW",
         pop_count(bitboards[(int)Piece::WHITE_PAWN]) <= 8
     );
-    assert(
+    chess_assert(
         "BLACK PAWN OVERFLOW",
         pop_count(bitboards[(int)Piece::BLACK_PAWN]) <= 8
     );

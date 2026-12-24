@@ -1,3 +1,4 @@
+#include <cassert>
 #include "engine.hpp"
 #include "search/order.hpp"
 #include <iostream>

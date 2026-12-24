@@ -11,7 +11,15 @@ I16 Search::quiesce(
     counters.quiesce_nodes++;
 
     const bool in_check = b.get_checks<Color>() != 0;
-    const bool draw = b.insufficient_material() || b.draw_history().is_draw();
+    const auto status = b.draw_history().status();
+    const bool draw = b.insufficient_material() || status == DrawHistory::Status::Automatic;
+    if (status == DrawHistory::Status::Claimable) {
+        if (beta <= 0) {
+            if (in_check && !b.has_legal_move<Color>(ctx)) return Mate::mated_at(ply);
+            return 0;
+        }
+        alpha = std::max<I16>(alpha, 0);
+    }
     bool found_evasion = false;
 
     MoveList ml;

@@ -41,7 +41,7 @@ int main() {
     for (int i = 0; i < 2; ++i) {
         for (auto move : {"g1f3", "g8f6", "f3g1", "f6g8"}) check(engine.play(move), move);
     }
-    check_draw_move();
+    check(engine.search(3).score >= 0, "A claim is available but play may be better");
     load("7k/8/8/8/8/8/8/KR6 w - - 100 98");
     check_draw_move();
     load("7k/6Q1/5K2/8/8/8/8/8 b - - 100 98");
@@ -66,4 +66,17 @@ int main() {
     check(engine.search(1).score > 0, "Two knights incorrectly adjudicated");
     load("7k/8/8/8/8/8/8/KBN5 w - - 0 1");
     check(engine.search(1).score > 0, "Bishop and knight incorrectly adjudicated");
+
+    load("7k/8/5K2/6Q1/8/8/8/8 w - - 100 60");
+    check(engine.search(2).move.to_string() == "g5g7", "Decline fifty-move claim for mate");
+    load("7k/8/5K2/6Q1/8/8/8/8 w - - 0 60");
+    for (int i = 1; i <= 4; ++i) {
+        for (auto m : {"f6f7", "h8h7", "f7f6", "h7h8"}) check(engine.play(m), m);
+        if (i == 2) check(engine.search(2).move.to_string() == "g5g7", "Decline threefold for mate");
+    }
+    check(engine.search(2).score == 0 && !engine.play("g5g7"), "Fivefold is automatic");
+    load("7k/8/5K2/6Q1/8/8/8/8 w - - 150 91");
+    check(engine.search(2).score == 0 && !engine.play("g5g7"), "75 moves is automatic");
+    load("7k/6Q1/5K2/8/8/8/8/8 b - - 150 91");
+    check(Mate::is_mate(engine.search(2).score), "Mate overrides automatic draw");
 }

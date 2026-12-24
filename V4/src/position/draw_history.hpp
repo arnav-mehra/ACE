@@ -58,9 +58,17 @@ public:
         return key;
     }
 
-    bool is_draw() const {
+    enum class Status { None, Claimable, Automatic };
+
+    Status status() const {
         const auto [repetitions, halfmoves] = get_rule_stats();
-        return repetitions >= 3 || halfmoves >= 100;
+        if (repetitions >= 5 || halfmoves >= 150) return Status::Automatic;
+        if (repetitions >= 3 || halfmoves >= 100) return Status::Claimable;
+        return Status::None;
+    }
+
+    bool is_draw() const {
+        return status() != Status::None;
     }
 
     void print() const {

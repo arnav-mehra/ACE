@@ -16,13 +16,14 @@ MoveScore Search::nega_max(
     counters.node_depth_hist[depth]++;
     counters.negamax_nodes++;
 
-    if (depth > 0 && (b.insufficient_material() || b.draw_history().is_draw())) {
+    const auto draw = depth ? b.draw_history().status() : DrawHistory::Status::None;
+    if (depth > 0 && (b.insufficient_material() || draw == DrawHistory::Status::Automatic)) {
         // UCI still needs a legal move when the root is scored as a draw.
         const bool checked = b.get_checks<Color>() != 0;
         Move move;
         if (ply == 0 || checked) move = b.first_legal_move<Color>(ctx);
         if (checked && !move.get_raw()) return { Move(), Mate::mated_at(ply) };
-        return { move, 0 };
+        return { draw == DrawHistory::Status::Automatic ? Move{} : move, 0 };
     }
 
     // Quiescence: at nega_max leaf.
@@ -139,6 +140,8 @@ MoveScore Search::nega_max(
         return { Move(), score };
     }
 
+    // A claim guarantees zero but the player may prefer to play on.
+    if (draw == DrawHistory::Status::Claimable && best.score < 0) best.score = 0;
     if (cacheable && !stop_search) {
         tt.store(ctx.hash, history, depth, ply, original_alpha, beta, best);
     }

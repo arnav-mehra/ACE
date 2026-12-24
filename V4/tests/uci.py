@@ -151,5 +151,17 @@ class UciTest(unittest.TestCase):
         self.send("go depth 1")
         self.assertEqual(self.until("bestmove ")[-1], "bestmove 0000")
 
+    def test_command_boundaries(self):
+        for command in ("position", "print", "position startpos unknownmoves e2e4"):
+            self.send(command)
+            self.send("isready")
+            lines = self.until("readyok")
+            if command != "print":
+                self.assertIn("info string invalid position", lines)
+        self.send("position startpos moves e2e4")
+        self.send("print turn")
+        self.send("isready")
+        self.assertEqual(self.until("readyok"), ["0", "readyok"])
+
 if __name__ == "__main__":
     unittest.main()

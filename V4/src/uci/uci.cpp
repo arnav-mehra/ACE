@@ -33,8 +33,11 @@ void uci::run() {
     Engine engine;
     std::jthread worker;
 
-    std::string s;
-    while (std::cin >> s) {
+    std::string line;
+    while (std::getline(std::cin, line)) {
+        std::istringstream ss(line);
+        std::string s;
+        if (!(ss >> s)) continue;
 
         if (s.compare("uci") == 0) {
             std::lock_guard guard(output);
@@ -44,7 +47,6 @@ void uci::run() {
             continue;
         }
         if (s.compare("debug") == 0) {
-            std::string ln; std::getline(std::cin, ln); // eat args
             continue; // NOT HANDLED/IGNOREABLE
         }
         if (s.compare("isready") == 0) {
@@ -53,11 +55,9 @@ void uci::run() {
             continue;
         }
         if (s.compare("setoption") == 0) {
-            std::string ln; std::getline(std::cin, ln); // eat args
             continue; // NOT HANDLED
         }
         if (s.compare("register") == 0) {
-            std::string ln; std::getline(std::cin, ln); // eat args
             continue; // NOT HANDLED
         }
         // Only the search thread accesses the engine until it has joined.
@@ -75,36 +75,35 @@ void uci::run() {
             continue;
         }
         if (s == "position") {
-            std::string pos;
-            std::cin >> pos;
-            std::string line;
-            std::getline(std::cin, line);
-            const auto i = line.find("moves");
-            if (pos == "fen") pos = line.substr(0, i);
-            else if (pos != "startpos") pos.clear();
+            std::string pos, token;
+            ss >> pos;
+            if (pos == "fen") {
+                pos.clear();
+                while (ss >> token && token != "moves") {
+                    if (!pos.empty()) pos += ' ';
+                    pos += token;
+                }
+            } else if (pos != "startpos" || (ss >> token && token != "moves")) {
+                pos.clear();
+            }
             Engine next;
             if (!next.set_position(pos)) {
                 std::cout << "info string invalid position\n";
                 continue;
             }
             bool valid = true;
-            if (i != std::string::npos) {
-                std::istringstream moves(line.substr(i + 5));
-                std::string move;
-                while (moves >> move) {
-                    if (!next.play(move)) {
-                        valid = false;
-                        std::cout << "info string invalid move " << move << '\n';
-                        break;
-                    }
+            std::string move;
+            while (ss >> move) {
+                if (!next.play(move)) {
+                    std::cout << "info string invalid move " << move << '\n';
+                    valid = false;
+                    break;
                 }
             }
             if (valid) engine = std::move(next);
             continue;
         }
         if (s.compare("go") == 0) {
-            std::string ln; std::getline(std::cin, ln); // eat args
-            std::stringstream ss(ln);
 
             int wtime = -1, winc = 0, btime = -1, binc = 0;
             int movestogo = 20;
@@ -157,7 +156,7 @@ void uci::run() {
         }
         if (s == "print") {
             std::string type;
-            std::cin >> type;
+            ss >> type;
             if (type == "board") engine.board().print();
             if (type == "turn") std::cout << engine.white_to_move() << '\n';
             if (type == "ctx") engine.context().print();

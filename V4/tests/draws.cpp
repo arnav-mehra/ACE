@@ -105,4 +105,12 @@ int main() {
     }
     board.undo_null_move();
     check(found && board.draw_history().get_rule_stats() == before, "Null history restoration");
+
+    load("7k/8/8/8/8/8/8/KR6 w - - 98 91");
+    check(engine.search(1).score == 0, "Black can announce a 100th halfmove");
+    load("7k/8/8/8/8/8/8/KR6 w - - 97 91");
+    check(engine.search(1).score > 0, "A claim one ply too early");
+    load("7k/8/8/8/8/8/8/KR6 w - - 0 1");
+    for (auto m : {"a1a2","h8g8","a2a1","g8h8","a1a2","h8g8","a2a1"}) check(engine.play(m), m);
+    check(engine.search(1).score == 0, "Kg8-h8 allows an intended repetition");
 }

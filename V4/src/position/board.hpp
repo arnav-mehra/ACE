@@ -83,6 +83,7 @@ public:
 
     // movegen.tpp
 
+    template<class Color> bool can_claim_by_move(Context&);
     template<class Color> Move first_legal_move(Context&);
     template<class Color> bool has_legal_move(Context&);
     template<class Color, GenType> void gen_moves(MoveList&, Context&);

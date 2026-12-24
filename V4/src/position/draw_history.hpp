@@ -63,6 +63,19 @@ public:
         return key;
     }
 
+    bool possible_claim_next() const {
+        if (halfmove_clock() >= 99) return true;
+        // The resulting side to move must have occurred twice already.
+        const auto first = history.back().last_irreversible;
+        for (auto end = history.size(); end >= first + 8; end -= 2) {
+            for (auto i = end - 6; ; i -= 2) {
+                if (history[i].hash == history[end - 2].hash) return true;
+                if (i < first + 2) break;
+            }
+        }
+        return false;
+    }
+
     enum class Status { None, Claimable, Automatic };
 
     Status status() const {

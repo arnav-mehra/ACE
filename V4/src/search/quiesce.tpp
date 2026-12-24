@@ -13,7 +13,8 @@ I16 Search::quiesce(
     const bool in_check = b.get_checks<Color>() != 0;
     const auto status = b.draw_history().status();
     const bool draw = b.insufficient_material() || status == DrawHistory::Status::Automatic;
-    if (status == DrawHistory::Status::Claimable) {
+    if (status == DrawHistory::Status::Claimable ||
+        (!draw && alpha < 0 && b.can_claim_by_move<Color>(ctx))) {
         if (beta <= 0) {
             if (in_check && !b.has_legal_move<Color>(ctx)) return Mate::mated_at(ply);
             return 0;

@@ -126,6 +126,9 @@ MoveScore Search::nega_max(
             score = search_move(beta);
         }
 
+        // The mover can claim before playing the move, independently of
+        // whether the opponent would claim in the resulting position.
+        if (score < 0 && move.get_reversable() && b.draw_history().is_draw()) score = 0;
         b.undo_move<Color>(move);
         if (stop_search) return { Move(), 0 };
 

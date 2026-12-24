@@ -176,6 +176,21 @@ void Board::gen_moves(MoveList& moves, Context& ctx) {
 }
 
 template<class Color>
+bool Board::can_claim_by_move(Context& ctx) {
+    if (!history.possible_claim_next()) return false;
+    MoveList quiet;
+    gen_moves<Color, GenType::QUIETS>(quiet, ctx);
+    for (int i = 0; i < quiet.size(); ++i) {
+        if (!quiet[i].get_reversable()) continue;
+        do_move<Color>(quiet[i], ctx);
+        const bool claim = !get_checks<Color>() && history.is_draw();
+        undo_move<Color>(quiet[i]);
+        if (claim) return true;
+    }
+    return false;
+}
+
+template<class Color>
 bool Board::has_legal_move(Context& ctx) {
     // An unpinned pawn with an empty square ahead rules out stalemate.
     // This avoids generating every quiet move at most search leaves.

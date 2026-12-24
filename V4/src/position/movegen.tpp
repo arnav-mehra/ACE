@@ -14,7 +14,6 @@ void Board::gen_pawn_moves(MoveList &moves, Context& ctx, U64 filter) {
     if constexpr (Gn == GenType::QUIETS || Gn == GenType::BLOCKS) {
         U64 singles = shift<Color::FORWARD>(reg_pawns)   & filter;
         U64 doubles = shift<Color::FORWARD>(singles)     & filter & Color::PAWN_DOUBLE_RANK;
-        U64 promos  = shift<Color::FORWARD>(promo_pawns) & filter;
 
         while (singles) {
             Square to = pop_lsb(singles);
@@ -26,6 +25,11 @@ void Board::gen_pawn_moves(MoveList &moves, Context& ctx, U64 filter) {
             Square from = to - 2 * Color::FORWARD;
             moves.add(Move::make<Flag::REGULAR>(from, to));
         }
+    }
+
+    if constexpr (Gn == GenType::QUIETS || Gn == GenType::BLOCKS || Gn == GenType::TACTICAL) {
+        const U64 destinations = Gn == GenType::TACTICAL ? get_unocc() : filter;
+        U64 promos = shift<Color::FORWARD>(promo_pawns) & destinations;
         while (promos) {
             Square to = pop_lsb(promos);
             Square from = to - Color::FORWARD;
@@ -33,7 +37,7 @@ void Board::gen_pawn_moves(MoveList &moves, Context& ctx, U64 filter) {
         }
     }
 
-    if constexpr (Gn == GenType::CAPTURES || Gn == GenType::BLOCKS) {
+    if constexpr (Gn == GenType::CAPTURES || Gn == GenType::TACTICAL || Gn == GenType::BLOCKS) {
         U64 non_left_opp  = filter & NON_LEFT_PIECES;
         U64 non_right_opp = filter & NON_RIGHT_PIECES;
 
@@ -137,7 +141,8 @@ void Board::gen_castle(MoveList& moves, Context& ctx) {
 
 template<class Color, GenType Gn>
 void Board::gen_moves(MoveList& moves, Context& ctx) {
-    U64 filter = Gn == GenType::CAPTURES ? this->get_bitboard(Color::OPP_ALL)
+    constexpr bool captures_only = Gn == GenType::CAPTURES || Gn == GenType::TACTICAL;
+    U64 filter = captures_only           ? this->get_bitboard(Color::OPP_ALL)
                : Gn == GenType::QUIETS   ? this->get_unocc()
                : Gn == GenType::PSEUDOS  ? ~this->get_bitboard(Color::ALL)
                : 0ULL;

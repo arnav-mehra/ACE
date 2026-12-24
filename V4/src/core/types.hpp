@@ -44,6 +44,7 @@ enum class Flag : Square { // colors tested for
 
 enum class GenType {
     CAPTURES,
+    TACTICAL, // captures and all promotions
     QUIETS,
     PSEUDOS,
 

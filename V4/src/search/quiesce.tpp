@@ -24,7 +24,7 @@ I16 Search::quiesce(
         const I16 eval = (turn ? 1 : -1) * (Evaluate::pestos(b) + 10);
         if (eval >= beta) return beta;
         alpha = std::max(alpha, eval);
-        MoveOrdering::generate<Color, GenType::CAPTURES>(killers, b, ml, ctx);
+        MoveOrdering::generate<Color, GenType::TACTICAL>(killers, b, ml, ctx);
     }
 
     for (int i = 0; i < ml.size(); i++) {

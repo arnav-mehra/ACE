@@ -8,14 +8,18 @@ I16 Search::quiesce(
     constexpr bool turn = std::is_same<Color, White>::value;
     counters.quiesce_nodes++;
 
-    I16 eval = (I16)(turn ? 1 : -1) * Evaluate::pestos(b) + (turn ? 10 : -10);
-
-    if (eval >= beta) return beta;
-    alpha = std::max(alpha, eval);
+    if (stop_search || b.draw_history().is_draw()) return 0;
 
     MoveList ml;
-    MoveOrdering::generate<Color, GenType::CAPTURES>(killers, b, ml, ctx);
-    if (ml.size() == 0) return eval;
+    if (b.get_checks<Color>()) {
+        // A king move or interposition can be the only way out of check.
+        MoveOrdering::generate<Color, GenType::PSEUDOS>(killers, b, ml, ctx);
+    } else {
+        const I16 eval = (turn ? 1 : -1) * (Evaluate::pestos(b) + 10);
+        if (eval >= beta) return beta;
+        alpha = std::max(alpha, eval);
+        MoveOrdering::generate<Color, GenType::CAPTURES>(killers, b, ml, ctx);
+    }
 
     for (int i = 0; i < ml.size(); i++) {
         // do move

@@ -1,4 +1,5 @@
 #include "board.hpp"
+#include "init.hpp"
 #include <algorithm>
 #include <charconv>
 #include <sstream>
@@ -36,6 +37,7 @@ bool possible_material(Board& board) {
 }
 
 Context Board::from_fen(std::string fen_str, bool& turn) {
+    init_position();
     std::istringstream input(fen_str == "startpos" ? INITIAL_FEN : fen_str);
     std::string placement, side, castling, ep;
     if (!(input >> placement >> side >> castling >> ep) ||

@@ -1,5 +1,4 @@
 #include "perft.hpp"
-#include "position/init.hpp"
 
 #include <array>
 #include <iostream>
@@ -11,7 +10,14 @@ struct Case {
 };
 
 int main() {
-    init_position();
+    // Direct Board users must get complete tables without constructing Engine.
+    Board fresh;
+    bool white;
+    auto initial = fresh.from_fen("startpos", white);
+    MoveList initial_moves;
+    fresh.gen_moves<White, GenType::PSEUDOS>(initial_moves, initial);
+    if (!initial.hash || initial_moves.size() != 20) return 1;
+
     // Exercise the old 216-entry boundary, including a promotion group
     // straddling it and both paths through the castling helper.
     MoveList list;

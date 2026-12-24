@@ -107,9 +107,10 @@ Context Board::from_fen(std::string fen_str, bool& turn) {
     if (ep != "-") {
         const auto target = string_to_square_num(ep[0], ep[1]);
         const auto pawn = turn ? Piece::BLACK_PAWN : Piece::WHITE_PAWN;
-        if (get_board(target) != Piece::NA ||
+        const auto origin = target + (turn ? -8 : 8);
+        if (halfmoves != 0 || get_board(origin) != Piece::NA || get_board(target) != Piece::NA ||
             get_board(target + (turn ? 8 : -8)) != pawn) {
-            throw std::invalid_argument("missing en passant pawn");
+            throw std::invalid_argument("impossible en passant history");
         }
         if (turn) set_en_passant<White>(ctx, target);
         else set_en_passant<Black>(ctx, target);

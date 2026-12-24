@@ -160,7 +160,11 @@ namespace PeSTOs {
         eg_king_table
     };
 
-    inline int gamephaseInc[12] = {0,0,1,1,1,1,2,2,4,4,0,0};
+    // Piece groups each color's pawn, knight, bishop, rook, queen and king.
+    inline constexpr int phase_weight[12] = {
+        0, 1, 1, 2, 4, 0, // White
+        0, 1, 1, 2, 4, 0  // Black
+    };
     inline int mg_table[12][64];
     inline int eg_table[12][64];
 
@@ -187,7 +191,7 @@ namespace PeSTOs {
                 bool color = (int)pc < 6;
                 mg[color] += mg_table[(int)pc][sq];
                 eg[color] += eg_table[(int)pc][sq];
-                gamePhase += gamephaseInc[(int)pc];
+                gamePhase += phase_weight[(int)pc];
             }
         }
 

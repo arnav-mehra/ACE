@@ -27,6 +27,10 @@ if(BUILD_TESTING)
     target_link_libraries(engine_test PRIVATE my_chess)
     add_test(NAME engine_isolation COMMAND engine_test)
 
+    add_executable(evaluation_test tests/evaluation.cpp)
+    target_link_libraries(evaluation_test PRIVATE my_chess)
+    add_test(NAME evaluation COMMAND evaluation_test)
+
     add_executable(tactics_test tests/tactics.cpp)
     target_link_libraries(tactics_test PRIVATE my_chess)
     add_test(NAME tactics COMMAND tactics_test)

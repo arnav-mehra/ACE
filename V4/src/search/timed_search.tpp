@@ -14,6 +14,7 @@ MoveScore Search::run(
     cancellation = limits.stop;
     stop_search = false;
     visited = 0;
+    node_limit = limits.nodes;
 
     MoveScore best{};
     for (int d = 1; d <= depth; ++d) {

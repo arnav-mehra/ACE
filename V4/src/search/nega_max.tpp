@@ -9,12 +9,12 @@ MoveScore Search::nega_max(
     Move priority_move
 ) {
     constexpr bool turn = std::is_same<Color, White>::value;
-    counters.node_depth_hist[depth]++;
-    counters.negamax_nodes++;
-
     if (should_stop()) {
         return { Move(), 0 };
     }
+
+    counters.node_depth_hist[depth]++;
+    counters.negamax_nodes++;
 
     if (depth > 0 && (b.insufficient_material() || b.draw_history().is_draw())) {
         // UCI still needs a legal move when the root is scored as a draw.

@@ -94,6 +94,12 @@ class UciTest(unittest.TestCase):
         self.send("stop")
         self.assertEqual(self.until("bestmove ", timeout=1)[-1], "bestmove f6a6")
 
+    def test_node_limit(self):
+        self.send("go depth 5 nodes 60")
+        lines = self.until("bestmove ")
+        self.assertEqual([line.split()[2] for line in lines[:-1]], ["1"])
+        self.assertEqual(lines[-1].split()[1], lines[0].split()[-1])
+
     def test_fixed_time(self):
         self.send("position startpos")
         self.send("go movetime 30 depth 12")

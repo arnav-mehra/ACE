@@ -7,9 +7,8 @@ I16 Search::quiesce(
     int ply
 ) {
     constexpr bool turn = std::is_same<Color, White>::value;
-    counters.quiesce_nodes++;
-
     if (should_stop()) return 0;
+    counters.quiesce_nodes++;
 
     const bool in_check = b.get_checks<Color>() != 0;
     const bool draw = b.insufficient_material() || b.draw_history().is_draw();

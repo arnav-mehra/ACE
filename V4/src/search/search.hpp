@@ -8,6 +8,7 @@
 #include <array>
 #include <chrono>
 #include <functional>
+#include <limits>
 #include <optional>
 #include <stop_token>
 
@@ -19,6 +20,7 @@ struct SearchLimits {
     U16 depth = MAX_DEPTH;
     std::optional<double> seconds;
     std::stop_token stop{};
+    U64 nodes = std::numeric_limits<U64>::max();
 
     static double clock_budget(double remaining, double increment, int moves_to_go = 20);
 };
@@ -66,6 +68,7 @@ private:
     std::stop_token cancellation;
     bool stop_search = false;
     U64 visited = 0;
+    U64 node_limit = 0;
     bool should_stop();
 
     template<class Color>

@@ -22,9 +22,11 @@ double SearchLimits::clock_budget(double remaining, double increment, int moves_
 
 bool Search::should_stop() {
     // Avoid reading the clock on every node, including quiescence nodes.
-    if ((visited++ & 255) == 0 && (cancellation.stop_requested() || Clock::now() >= deadline)) {
+    if (visited >= node_limit ||
+        ((visited & 255) == 0 && (cancellation.stop_requested() || Clock::now() >= deadline))) {
         stop_search = true;
     }
+    if (!stop_search) ++visited;
     return stop_search;
 }
 

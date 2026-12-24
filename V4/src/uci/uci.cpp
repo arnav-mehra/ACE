@@ -104,7 +104,8 @@ void uci::run() {
             int wtime = -1, winc = 0, btime = -1, binc = 0;
             int movestogo = 20;
             int depth = MAX_DEPTH;
-            int nodes, mate, movetime = -1;
+            int mate, movetime = -1;
+            SearchLimits limits;
             bool is_infinite = false;
 
             std::string cmd;
@@ -115,7 +116,7 @@ void uci::run() {
                 else if (cmd.compare("binc")      == 0) ss >> binc;
                 else if (cmd.compare("movestogo") == 0) ss >> movestogo;
                 else if (cmd.compare("depth")     == 0) ss >> depth;
-                else if (cmd.compare("nodes")     == 0) ss >> nodes;
+                else if (cmd.compare("nodes")     == 0) ss >> limits.nodes;
                 else if (cmd.compare("mate")      == 0) ss >> mate;
                 else if (cmd.compare("movetime")  == 0) ss >> movetime;
                 else if (cmd.compare("infinite")  == 0) is_infinite = true;
@@ -123,7 +124,6 @@ void uci::run() {
 
             const auto time = engine.white_to_move() ? wtime : btime;
             const auto increment = engine.white_to_move() ? winc : binc;
-            SearchLimits limits;
             limits.depth = std::clamp(depth, 1, MAX_DEPTH);
             if (!is_infinite) {
                 if (movetime >= 0) limits.seconds = movetime / 1000.0;

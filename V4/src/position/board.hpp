@@ -47,6 +47,20 @@ public:
         return ~this->get_occ();
     }
 
+    bool insufficient_material() const {
+        if (bitboards[White::PAWN] | bitboards[Black::PAWN] |
+            bitboards[White::ROOK] | bitboards[Black::ROOK] |
+            bitboards[White::QUEEN] | bitboards[Black::QUEEN]) return false;
+
+        const U64 knights = bitboards[White::KNIGHT] | bitboards[Black::KNIGHT];
+        const U64 bishops = bitboards[White::BISHOP] | bitboards[Black::BISHOP];
+        if (knights) return !bishops && pop_count(knights) == 1;
+
+        // Bare kings or bishops confined to one square color, including promotions.
+        constexpr U64 light = 0xAA55AA55AA55AA55ULL;
+        return !(bishops & light) || !(bishops & ~light);
+    }
+
     // board.cpp
 
     void assert_board_consistency();

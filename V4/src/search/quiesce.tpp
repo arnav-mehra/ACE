@@ -12,7 +12,7 @@ I16 Search::quiesce(
     if (stop_search) return 0;
 
     const bool in_check = b.get_checks<Color>() != 0;
-    const bool draw = b.draw_history().is_draw();
+    const bool draw = b.insufficient_material() || b.draw_history().is_draw();
     bool found_evasion = false;
 
     MoveList ml;

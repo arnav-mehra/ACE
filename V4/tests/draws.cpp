@@ -50,4 +50,20 @@ int main() {
     load("7k/5Q2/6K1/8/8/8/8/8 b - - 100 98");
     auto stalemate = engine.search(2);
     check(!stalemate.move.get_raw() && stalemate.score == 0, "Stalemate has no legal move");
+
+    for (auto fen : {"7k/8/8/8/8/8/8/KB6 w - - 0 1",
+                     "7k/8/8/8/8/8/8/KN6 w - - 0 1",
+                     "7k/8/8/8/8/8/8/K7 w - - 0 1",
+                     "7k/8/2b5/8/8/8/8/KB6 w - - 0 1"}) {
+        load(fen);
+        check_draw_move();
+    }
+    // Forced Kxb1 leaves only the bishop at the quiescence horizon.
+    load("8/8/8/8/8/1k2B3/8/Kr6 w - - 0 1");
+    check(engine.search(1).score == 0, "Kxb1 must reach a dead position");
+    // Two knights cannot force mate alone, but mate is possible.
+    load("7k/8/8/8/8/8/8/KNN5 w - - 0 1");
+    check(engine.search(1).score > 0, "Two knights incorrectly adjudicated");
+    load("7k/8/8/8/8/8/8/KBN5 w - - 0 1");
+    check(engine.search(1).score > 0, "Bishop and knight incorrectly adjudicated");
 }

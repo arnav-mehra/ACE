@@ -117,3 +117,29 @@ bool Board::operator==(Board &b) {
     }
     return true;
 }
+
+
+bool Board::locked_pawns() const {
+    const U64 white = bitboards[White::PAWN], black = bitboards[Black::PAWN];
+    const U64 pushes = shift<White::FORWARD>(white) | shift<Black::FORWARD>(black);
+    if (pushes & ~(white | black)) return false;
+
+    // Ignore the opposing king to overestimate mobility. If neither king can
+    // reach an enemy pawn even then, the wall can never change or give check.
+    auto sealed = [](U64 king, U64 friendly, U64 enemy, const U64* attacks) {
+        U64 blocked = 0;
+        for (U64 pawns = enemy; pawns; ) blocked |= attacks[pop_lsb(pawns)];
+        if (blocked & (friendly | king)) return false;
+        U64 pending = king;
+        blocked |= friendly;
+        while (pending) {
+            const auto sq = pop_lsb(pending);
+            blocked |= 1ULL << sq;
+            pending |= MAPPED_MOVES::KING_MOVES[sq] & ~blocked;
+            if (pending & enemy) return false;
+        }
+        return true;
+    };
+    return sealed(bitboards[White::KING], white, black, Black::PAWN_ATTACKS) &&
+           sealed(bitboards[Black::KING], black, white, White::PAWN_ATTACKS);
+}

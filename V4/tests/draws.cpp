@@ -113,4 +113,17 @@ int main() {
     load("7k/8/8/8/8/8/8/KR6 w - - 0 1");
     for (auto m : {"a1a2","h8g8","a2a1","g8h8","a1a2","h8g8","a2a1"}) check(engine.play(m), m);
     check(engine.search(1).score == 0, "Kg8-h8 allows an intended repetition");
+
+    for (auto fen : {"7k/8/8/p1p1p1p1/P1P1P1P1/4K3/8/8 w - - 0 45",
+                     "7k/8/8/p1p1p1p1/P1P1P1P1/P7/8/K7 w - - 0 41"}) {
+        load(fen);
+        check(engine.search(1).score == 0 && engine.board().dead_position(engine.context()),
+              "Sealed pawn wall must be a draw");
+    }
+    for (auto fen : {"7k/8/8/p1p1p3/P1P1P3/4K3/8/8 w - - 0 45",
+                     "7k/8/8/ppp1p1p1/P1P1P1P1/4K3/8/8 w - - 0 45",
+                     "7k/8/8/p1p1p1p1/P1P1P1P1/4K3/8/1R6 w - - 0 45"}) {
+        load(fen);
+        check(!engine.board().dead_position(engine.context()), "Wall can be broken");
+    }
 }

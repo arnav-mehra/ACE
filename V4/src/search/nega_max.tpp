@@ -17,7 +17,7 @@ MoveScore Search::nega_max(
     counters.negamax_nodes++;
 
     const auto draw = depth ? b.draw_history().status() : DrawHistory::Status::None;
-    if (depth > 0 && (b.insufficient_material() || draw == DrawHistory::Status::Automatic)) {
+    if (depth > 0 && (b.dead_position(ctx) || draw == DrawHistory::Status::Automatic)) {
         // UCI still needs a legal move when the root is scored as a draw.
         const bool checked = b.get_checks<Color>() != 0;
         Move move;

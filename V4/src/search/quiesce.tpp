@@ -12,7 +12,7 @@ I16 Search::quiesce(
 
     const bool in_check = b.get_checks<Color>() != 0;
     const auto status = b.draw_history().status();
-    const bool draw = b.insufficient_material() || status == DrawHistory::Status::Automatic;
+    const bool draw = b.dead_position(ctx) || status == DrawHistory::Status::Automatic;
     if (status == DrawHistory::Status::Claimable ||
         (!draw && alpha < 0 && b.can_claim_by_move<Color>(ctx))) {
         if (beta <= 0) {

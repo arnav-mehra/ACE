@@ -70,6 +70,13 @@ public:
         return !(bishops & light) || !(bishops & ~light);
     }
 
+    bool dead_position(const Context& ctx) const {
+        if (!(bitboards[White::PAWN] | bitboards[Black::PAWN])) return insufficient_material();
+        if (ctx.en_passant || (bitboards[White::ALL] & ~(bitboards[White::KING] | bitboards[White::PAWN])) ||
+            (bitboards[Black::ALL] & ~(bitboards[Black::KING] | bitboards[Black::PAWN]))) return false;
+        return locked_pawns();
+    }
+
     // board.cpp
 
     void assert_board_consistency();
@@ -98,6 +105,7 @@ public:
     template<class> U64 get_checks();
 
 private:
+    bool locked_pawns() const;
 
     // movegen.tpp
 

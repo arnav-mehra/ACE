@@ -34,6 +34,13 @@ Context Board::from_fen(std::string fen_str, bool& turn) {
         if (error != std::errc{} || ptr != end) {
             throw std::invalid_argument("invalid halfmove clock");
         }
+        if (!(input >> field)) throw std::invalid_argument("missing fullmove number");
+        const auto last = field.data() + field.size();
+        U64 fullmove = 0;
+        const auto [next, ec] = std::from_chars(field.data(), last, fullmove);
+        if (ec != std::errc{} || next != last || !fullmove || (input >> field)) {
+            throw std::invalid_argument("invalid fullmove number or trailing FEN fields");
+        }
     }
     turn = side == "w";
     if (ep != "-" && (ep.size() != 2 || ep[0] < 'a' || ep[0] > 'h' ||
@@ -45,11 +52,13 @@ Context Board::from_fen(std::string fen_str, bool& turn) {
     for (int sq = 0; sq < NUM_SQUARES; ++sq) set_board(sq, Piece::NA);
 
     int rank = 0, file = 0;
+    bool previous_digit = false;
     for (char ch : placement) {
         if (ch == '/') {
             if (file != 8 || ++rank >= 8) throw std::invalid_argument("invalid FEN rank");
             file = 0;
         } else if ('1' <= ch && ch <= '8') {
+            if (previous_digit) throw std::invalid_argument("adjacent FEN digits");
             file += ch - '0';
         } else {
             const Piece pc = char_to_piece(ch);
@@ -61,6 +70,7 @@ Context Board::from_fen(std::string fen_str, bool& turn) {
             bitboards[int(pc)] |= 1ULL << sq;
             set_board(sq, pc);
         }
+        previous_digit = '1' <= ch && ch <= '8';
     }
     if (rank != 7 || file != 8 || pop_count(get_bitboard(White::KING)) != 1 ||
         pop_count(get_bitboard(Black::KING)) != 1) {

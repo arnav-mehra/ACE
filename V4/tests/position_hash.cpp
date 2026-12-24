@@ -39,7 +39,14 @@ int main() {
 
     Engine engine;
     const auto original = engine.context().hash;
-    for (auto invalid : {"7k/3n4/8/3pP3/8/8/8/K7 w - d6 0 2",
+    check(key("7k/8/8/8/8/8/8/K7 w - -") == key("7k/8/8/8/8/8/8/K7 w - - 0 1"),
+          "four-field FEN");
+    for (auto invalid : {"7k/44/8/8/8/8/8/K7 b - - 0 1",
+                         "7k/8/8/8/8/8/8/K7 b - - 0 invalid",
+                         "7k/8/8/8/8/8/8/K7 b - - 0 1 extra",
+                         "7k/8/8/8/8/8/8/K7 b - - 0 0",
+                         "7k/8/8/8/8/8/8/K7 b - - 0",
+                         "7k/3n4/8/3pP3/8/8/8/K7 w - d6 0 2",
                          "7k/8/8/3pP3/8/8/8/K7 w - d6 1 2",
                          "7k/8/8/8/3Pp3/8/3N4/K7 b - d3 0 2",
                          "4k3/8/8/8/8/8/8/3K3R w K - 0 1",

@@ -1,0 +1,54 @@
+#include "search/tt.hpp"
+#include <cstdlib>
+#include <iostream>
+
+namespace {
+void check(bool ok, const char* description) {
+    if (!ok) {
+        std::cerr << description << '\n';
+        std::exit(1);
+    }
+}
+}
+
+int main() {
+    TranspositionTable tt;
+    Move first(62, 47, Flag::REGULAR);
+    Move better(62, 45, Flag::REGULAR);
+    auto probe = [&](U64 key, I16 alpha, I16 beta) {
+        return tt.probe(key, 0, 4, 0, alpha, beta);
+    };
+
+    // V3 treated a fail-high from a narrow window as an exact result.
+    tt.store(0, 0, 4, 0, -101, -100, {first, 3});
+    check(probe(0, -10, 3).cutoff == 3, "Lower bound must cut at beta");
+    auto wider = probe(0, -100, 100);
+    check(!wider.cutoff && wider.move.get_masked() == first.get_masked(),
+          "Lower bound must leave a wider window open");
+    tt.store(0, 0, 4, 0, -100, 100, {better, 36});
+    check(probe(0, -100, 100).cutoff == 36, "Full search must replace the lower bound");
+    check(!tt.probe(0, 0, 5, 0, -100, 100).cutoff, "Shallow score reused");
+    check(!tt.probe(0, 1, 4, 0, -100, 100).cutoff, "Score crossed draw histories");
+
+    tt.store(1, 0, 4, 0, 20, 21, {first, 20});
+    check(probe(1, 20, 30).cutoff == 20, "Upper bound must cut at alpha");
+    check(!probe(1, 0, 30).cutoff, "Upper bound must leave a wider window open");
+
+    for (int sign : {-1, 1}) {
+        tt.store(2, 0, 5, 6, -32767, 32767, {first, I16(sign * (Mate::value - 9))});
+        check(tt.probe(2, 0, 4, 2, -32767, 32767).cutoff == sign * (Mate::value - 5),
+              "Mate distance changed across roots");
+    }
+
+    const U64 stride = TranspositionTable::bucket_count;
+    check(!probe(stride, -100, 100).cutoff, "Index collision mistaken for a hit");
+    tt.store(stride, 0, 1, 0, -100, 100, {first, 1});
+    tt.store(2 * stride, 0, 2, 0, -100, 100, {first, 2});
+    check(probe(0, -100, 100).cutoff == 36, "Collision evicted the deeper result");
+    tt.clear_cells();
+    check(!probe(0, -100, 100).cutoff, "Clear retained a zero-key entry");
+
+    TranspositionTable disabled(false);
+    disabled.store(1, 0, 4, 0, -100, 100, {first, 5});
+    check(!disabled.probe(1, 0, 4, 0, -100, 100).cutoff, "Disabled table reused a score");
+}

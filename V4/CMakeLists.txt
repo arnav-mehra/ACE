@@ -35,4 +35,8 @@ if(BUILD_TESTING)
     add_executable(position_hash_test tests/position_hash.cpp)
     target_link_libraries(position_hash_test PRIVATE my_chess)
     add_test(NAME position_hash COMMAND position_hash_test)
+
+    add_executable(transposition_test tests/transposition.cpp)
+    target_link_libraries(transposition_test PRIVATE my_chess)
+    add_test(NAME transposition COMMAND transposition_test)
 endif()

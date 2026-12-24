@@ -137,25 +137,12 @@ MoveScore Search::nega_scout(
         return { Move(), 0 };
     }
 
-    // TT-lookup: to adjust bounds and get priority move.
+    if (depth == 0) return {Move(), quiesce<Color>(b, ctx, alpha, beta, ply)};
 
-    auto [ tt_hit, tt_cell ] = tt.get_cell(ctx.hash, depth);
-    if (tt_hit && tt_cell->get_depth() >= depth) {
-        switch (tt_cell->node_type) {
-            case TranspositionTable::NodeType::EXACT: return { tt_cell->move, tt_cell->score };
-            case TranspositionTable::NodeType::LOWER: alpha = std::max(alpha, tt_cell->score);
-            case TranspositionTable::NodeType::UPPER: beta  = std::min(beta,  tt_cell->score);
-        }
-        if (alpha >= beta) return { tt_cell->move, tt_cell->score };
-    }
-    Move priority_move = tt_hit ? tt_cell->move : Move();
-
-    // Quiescence: at nega_max leaf.
-
-    if (depth == 0) {
-        I16 score = quiesce<Color>(b, ctx, alpha, beta, ply);
-        return { Move(), score };
-    }
+    const auto history = b.draw_history().prior_hash();
+    const auto hit = tt.probe(ctx.hash, history, depth, ply, alpha, beta);
+    if (hit.cutoff) return {hit.move, *hit.cutoff};
+    Move priority_move = hit.move;
 
     // Tests Moves.
 
@@ -211,11 +198,6 @@ MoveScore Search::nega_scout(
         best = { Move(), score };
     }
 
-    // Mate scores are relative to this root. The same position may be
-    // reached at a different ply, so only cache position-relative scores.
-    if (!Mate::is_mate(best.score)) {
-        tt.set_cell(tt_cell, ctx.hash, depth, best, og_alpha, beta);
-    }
-
+    if (!stop_search) tt.store(ctx.hash, history, depth, ply, alpha, og_beta, best);
     return best;
 }

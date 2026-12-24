@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/move.hpp"
+#include <bit>
 #include <iostream>
 #include <utility>
 #include <vector>
@@ -36,6 +37,17 @@ public:
             repetitions += history[i].hash == current.hash;
         }
         return {repetitions, int(history.size() - 1 - current.last_irreversible)};
+    }
+
+    // The board key alone cannot distinguish lines with different draw
+    // possibilities. Only positions since the last irreversible move matter.
+    U64 prior_hash() const {
+        const auto first = history.back().last_irreversible;
+        U64 key = history.size() - 1 - first;
+        for (auto i = first; i + 1 < history.size(); ++i) {
+            key = std::rotl(key, 13) + history[i].hash;
+        }
+        return key;
     }
 
     bool is_draw() const {

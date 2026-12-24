@@ -12,6 +12,23 @@ struct Case {
 
 int main() {
     init_position();
+    // Exercise the old 216-entry boundary, including a promotion group
+    // straddling it and both paths through the castling helper.
+    MoveList list;
+    for (int i = 0; i < 216; ++i) list.add(Move(i + 1));
+    list.add_castle<White::OO>(false);
+    if (list.size() != 216) return 1;
+    list.clear();
+    for (int i = 0; i < 215; ++i) list.add(Move(i + 1));
+    list.add_promos<White>(8, 0);
+    list.add_castle<White::OO>(true);
+    if (list.size() != 220 || list[219].get_flag() != Flag::CASTLE) return 1;
+    list.sort();
+    if (list[0].get_flag() != Flag::QUEEN_PROMO || list[219].get_raw() != 1) return 1;
+    list.clear();
+    list.add(Move(42));
+    if (list.size() != 1 || list[0].get_raw() != 42) return 1;
+
     const Case cases[] = {
         {"startpos", {20, 400, 8902, 197281}},
         {"r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1",

@@ -5,7 +5,6 @@
 
 #define NUM_SQUARES 64
 #define NUM_BITBOARDS 16
-#define MAX_NUM_MOVES 216
 #define MAX_DEPTH 40
 
 inline U64 NON_LEFT_PIECES = 0xfefefefefefefefe;

@@ -2,17 +2,21 @@
 
 #include "move.hpp"
 #include <array>
+#include <vector>
 
 class MoveList {
-    std::array<Move, MAX_NUM_MOVES> move_list;
+    // Keep ordinary nodes allocation-free. Large pseudo-legal lists can
+    // exceed the inline capacity, especially when generating promotions.
+    std::array<Move, 216> local;
+    std::vector<Move> expanded;
     int cnt = 0;
 
-public:
-    MoveList();
+    Move* data() { return expanded.empty() ? local.data() : expanded.data(); }
 
+public:
     Move& operator[](int i);
     void clear();
-    int& size();
+    int size() const { return cnt; }
 
     void add(Move m);
     template<class Castle>
@@ -25,29 +29,31 @@ public:
     void print();
 };
 
-inline MoveList::MoveList() {}
-
 inline Move& MoveList::operator[](int i) {
-    return move_list[i];
+    return data()[i];
 }
 
 inline void MoveList::clear() {
+    expanded.clear();
     cnt = 0;
 }
 
-inline int& MoveList::size() {
-    return cnt;
-}
-
 inline void MoveList::add(Move m) {
-    move_list[cnt++] = m;
+    if (cnt < int(local.size())) {
+        local[cnt] = m;
+    } else {
+        if (expanded.empty()) {
+            expanded.reserve(2 * local.size());
+            expanded.assign(local.begin(), local.end());
+        }
+        expanded.push_back(m);
+    }
+    ++cnt;
 }
 
 template<class Castle>
 inline void MoveList::add_castle(bool can_castle) {
-    const Move cmove = Move::make<Flag::CASTLE>(Castle::KING_PRE, Castle::KING_POST);
-    this->move_list[cnt] = cmove;
-    cnt += can_castle;
+    if (can_castle) add(Move::make<Flag::CASTLE>(Castle::KING_PRE, Castle::KING_POST));
 }
 
 template<class Color>
@@ -61,11 +67,12 @@ inline void MoveList::add_promos(Square from, Square to) {
 inline void MoveList::print() {
     std::cout << "MOVES: " << cnt << '\n';
     for (int i = 0; i < cnt; i++) {
-        std::cout << (i + 1) << ": " << move_list[i].to_string() << '\n';
+        std::cout << (i + 1) << ": " << data()[i].to_string() << '\n';
     }
 }
 
 inline void MoveList::sort() { // insertion sort
+    Move* move_list = data();
     for (int i = 1; i < cnt; i++) {
         Move subject = move_list[i]; // save value of subject
         int j;

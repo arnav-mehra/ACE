@@ -27,7 +27,7 @@ int fixed_depth(std::string_view arg) {
     }
 
     using Clock = std::chrono::steady_clock;
-    std::cout << "position,depth,move,score,nodes,ms,tt_hits,tt_cutoffs\n";
+    std::cout << "position,depth,move,score,nodes,ms,tt_hits,tt_cutoffs,pvs_researches\n";
     int index = 0;
     for (const auto* fen : positions) {
         Engine engine;
@@ -47,7 +47,8 @@ int fixed_depth(std::string_view arg) {
         const auto stats = engine.stats();
         std::cout << index << ',' << depth << ',' << result.move.to_string() << ','
                   << result.score << ',' << stats.negamax_nodes + stats.quiesce_nodes
-                  << ',' << elapsed.count() << ',' << stats.tt_hits << ',' << stats.tt_cutoffs << '\n';
+                  << ',' << elapsed.count() << ',' << stats.tt_hits << ',' << stats.tt_cutoffs
+                  << ',' << stats.pvs_researches << '\n';
     }
     return 0;
 }
@@ -76,6 +77,8 @@ int main(int argc, char** argv) {
     std::cout << "\nnodes:\t" << (stats.negamax_nodes + stats.quiesce_nodes)
               << "\nbf:\t" << (num + 0.0) / (den + 0.0)
               << "\n";
+
+    std::cout << "\nPVS re-searches:\t" << stats.pvs_researches << "\n";
 
     std::cout << "\nNull Move Searches:\t" << stats.null_searches
               << "\nNull Move Hits:\t" << stats.null_cutoffs

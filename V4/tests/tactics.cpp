@@ -1,4 +1,5 @@
 #include "engine.hpp"
+#include "init.hpp"
 
 #include <cstdlib>
 #include <iostream>
@@ -37,9 +38,29 @@ void forced_evasion(const char* fen, const char* description) {
     auto deeper = search(fen, 2);
     expect(shallow.score == deeper.score, description, shallow);
 }
+
+void compare_pvs(const char* fen, U16 depth, bool use_tt, bool expect_research) {
+    Board board;
+    bool white;
+    auto ctx = board.from_fen(fen, white);
+    auto run = [&](Search& search) {
+        return white ? search.run<White>(board, ctx, depth)
+                     : search.run<Black>(board, ctx, depth);
+    };
+
+    Search reference(use_tt, SearchMode::AlphaBeta);
+    Search pvs(use_tt);
+    auto expected = run(reference);
+    auto actual = run(pvs);
+    expect((pvs.stats().pvs_researches > 0) == expect_research,
+           "Unexpected PVS re-search behavior", actual);
+    expect(actual.score == expected.score && actual.move.get_masked() == expected.move.get_masked(),
+           "PVS must agree with full-window alpha-beta", actual);
+}
 } // namespace
 
 int main() {
+    init();
     forced_evasion("k7/8/q4Q2/8/K7/8/8/1r6 w - - 0 1", "Qxa6+ forces Kb8");
     forced_evasion("4r2k/5Kb1/8/2R4q/8/8/8/8 w - - 0 1", "Rxh5+ forces Bh6");
 
@@ -76,5 +97,16 @@ int main() {
     auto delay = search("6k1/8/4K3/8/3Q4/8/8/8 b - - 0 1", 4);
     expect(delay.move.to_string() == "g8h7" && delay.score == mated.score + 4,
            "Delay forced mate with Kh7", delay);
+
+    for (bool use_tt : {false, true}) {
+        // g1h3 is tried before g1f3. The scout establishes a bound,
+        // then the full re-search must supply the actual score.
+        compare_pvs("startpos", 1, use_tt, true);
+        compare_pvs("rnbqkbnr/pp1p4/5p1p/2p3p1/2P1p3/Q2P2PB/PP2PP1P/RNBK2NR b kq - 1 7",
+                    4, use_tt, true);
+        // The first generated move is illegal. The only legal move, Kh7,
+        // must get a full window immediately.
+        compare_pvs("7k/4NPB1/5K2/8/8/8/8/8 b - - 0 1", 1, use_tt, false);
+    }
     return failures ? 1 : 0;
 }

@@ -11,10 +11,13 @@
 
 using SearchReport = std::function<void(U16 depth, MoveScore result)>;
 
+enum class SearchMode { AlphaBeta, PVS };
+
 struct SearchStats {
     std::array<U64, MAX_DEPTH + 1> node_depth_hist{};
     U64 quiesce_nodes = 0;
     U64 negamax_nodes = 0;
+    U64 pvs_researches = 0;
     U64 null_cutoffs = 0;
     U64 null_searches = 0;
     U64 killer_hits = 0;
@@ -26,7 +29,8 @@ struct SearchStats {
 
 class Search {
 public:
-    explicit Search(bool use_tt = true) : tt(use_tt) {}
+    explicit Search(bool use_tt = true, SearchMode mode = SearchMode::PVS)
+        : tt(use_tt), mode(mode) {}
 
     void clear_tables();
     SearchStats stats() const;
@@ -39,6 +43,7 @@ public:
 private:
     KillerTable killers;
     TranspositionTable tt;
+    SearchMode mode;
     SearchStats counters;
     bool in_null_search = false;
     std::atomic<bool> stop_search = false;
@@ -46,9 +51,6 @@ private:
     template<class Color>
     MoveScore nega_max(Board&, Context&, U16 depth, I16 alpha, I16 beta, int ply,
                        Move priority_move = {});
-
-    template<class Color>
-    MoveScore nega_scout(Board&, Context&, U16 depth, I16 alpha, I16 beta, int ply);
 
     template<class Color>
     I16 quiesce(Board&, Context&, I16 alpha, I16 beta, int ply);

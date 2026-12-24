@@ -1,5 +1,4 @@
 #include "engine.hpp"
-#include "timer.hpp"
 
 #include <charconv>
 #include <chrono>
@@ -66,12 +65,24 @@ int main(int argc, char** argv) {
 
     Engine engine;
     constexpr U16 depth = 9;
-    time_fn([&]() {
-        for (const auto& fen : positions) {
-            engine.set_position(fen);
-            engine.search(depth);
+    using Clock = std::chrono::steady_clock;
+    const auto start = Clock::now();
+    int index = 0;
+    for (const auto* fen : positions) {
+        ++index;
+        if (!engine.set_position(fen)) {
+            std::cerr << "Invalid benchmark position: " << fen << '\n';
+            return 1;
         }
-    });
+        U16 completed = 0;
+        engine.search(depth, 900, 0, [&](U16 d, MoveScore) { completed = d; });
+        if (completed != depth) {
+            std::cerr << "Position " << index << " stopped at depth " << completed << '\n';
+            return 1;
+        }
+    }
+    const std::chrono::duration<double> elapsed = Clock::now() - start;
+    std::cout << "TIME: " << elapsed.count() << " s\n";
 
     U64 num = 0, den = 0;
     const auto stats = engine.stats();

@@ -1,7 +1,6 @@
 #pragma once
 
-#include "position/position.hpp"
-#include "core/moves.hpp"
+#include "position/board.hpp"
 #include "position/context.hpp"
 #include "core/conversion.hpp"
 #include <unordered_map>

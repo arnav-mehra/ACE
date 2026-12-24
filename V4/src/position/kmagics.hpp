@@ -14,15 +14,15 @@
 #define B_ADDR_MASK 0x0000000000001FE0ULL
 
 namespace KMAGICS {
-    U64 b_mask[64];
-    U64 r_mask[64];
+    inline U64 b_mask[64];
+    inline U64 r_mask[64];
 
-    U64 b_attacks[5248] = {};
-    U64 r_attacks[102400] = {};
-    U64 b_kmask[64];
-    U64 r_kmask[64];
+    inline U64 b_attacks[5248] = {};
+    inline U64 r_attacks[102400] = {};
+    inline U64 b_kmask[64];
+    inline U64 r_kmask[64];
 
-    U64 r_magic[64] = {
+    inline U64 r_magic[64] = {
         0xd1800040008053ea,0xd48020004000f383,0xd700084020013500,0xd600084022007292,
         0xd500080003009331,0xd600020008049b50,0xd50001000400fa00,0xd10000810000d3e6,
         0xd64c80004000a39b,0xda03004000806f01,0xd802001022004b80,0xd802001020408e00,
@@ -41,7 +41,7 @@ namespace KMAGICS {
         0xd7ffffd7ffaf7bfd,0xd7cffffefff783ff,0xd77fffff77ed8bfd,0xd3228785022553fe
     };
 
-    U64 b_magic[64] = {
+    inline U64 b_magic[64] = {
         0xe858a9ebe999f09f,0xec1090011101ecdf,0xec0848030061ecff,0xed2806004041ed1f,
         0xec0403084001ed3f,0xec05040a4001ed5f,0xee011808040ded7f,0xe885040100a9f0df,
         0xee2840020d05eabf,0xec0a021c1801eadf,0xec2028080101ed9f,0xec8251050201edbf,
@@ -60,15 +60,15 @@ namespace KMAGICS {
         0xeea3d65ffdd74753,0xec9c7e9c4dc1e77f,0xec0060600e03eb1f,0xe9900c100401f15f
     };
 
-    std::pair<int, int> BISHOP_DIRS[4] = {
+    inline std::pair<int, int> BISHOP_DIRS[4] = {
         { 1, 1 }, { 1, -1 }, { -1, 1 }, { -1, -1 }
     };
 
-    std::pair<int, int> ROOK_DIRS[4] = {
+    inline std::pair<int, int> ROOK_DIRS[4] = {
         { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 }
     };
 
-    U64 get_attacks_from_blockers(Square sq, U64 blockers, std::pair<int, int> (&dirs)[4]) {
+    inline U64 get_attacks_from_blockers(Square sq, U64 blockers, std::pair<int, int> (&dirs)[4]) {
         U64 res = 0;
         int r = sq >> 3, c = sq & 0b111;
         for (auto [ rd, cd ] : dirs) {
@@ -86,7 +86,7 @@ namespace KMAGICS {
         return res;
     }
 
-    U64 map_bits_to_mask(U32 bits, U64 mask) { // (bits = 010101, mask = NxxNNxxxxNNN) -> 0xx10xxxx101.
+    inline U64 map_bits_to_mask(U32 bits, U64 mask) { // (bits = 010101, mask = NxxNNxxxxNNN) -> 0xx10xxxx101.
         U64 res = 0;
         while (mask) {
             Square sq = pop_lsb(mask);
@@ -96,7 +96,7 @@ namespace KMAGICS {
         return res;
     }
 
-    void set_r_attacks(int sq, U64 blockers) {
+    inline void set_r_attacks(int sq, U64 blockers) {
         U64 attacks = get_attacks_from_blockers(sq, blockers, ROOK_DIRS);
 
         U64 magic = r_magic[sq];
@@ -115,7 +115,7 @@ namespace KMAGICS {
         cell = attacks;
     }
 
-    void set_b_attacks(int sq, U64 blockers) {
+    inline void set_b_attacks(int sq, U64 blockers) {
         U64 attacks = get_attacks_from_blockers(sq, blockers, BISHOP_DIRS);
 
         U64 magic = b_magic[sq];
@@ -134,7 +134,7 @@ namespace KMAGICS {
         cell = attacks;
     }
 
-    void write_att(Square sq, bool is_b) {
+    inline void write_att(Square sq, bool is_b) {
         U64 mask = is_b ? b_mask[sq] : r_mask[sq];
         int cnt = pop_count(mask);
 

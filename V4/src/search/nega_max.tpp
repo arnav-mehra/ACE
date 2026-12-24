@@ -1,8 +1,3 @@
-#pragma once
-
-#include "search.hpp"
-#include "tt.hpp"
-
 template<class Color>
 MoveScore Search::nega_max(
     Board& b,
@@ -65,8 +60,8 @@ MoveScore Search::nega_max(
 
         if (has_piece_req & no_checks & has_static_req) {
             int bound = (int)beta - (in_null_search ? 20 : 0);
-            I16 b1 = (I16)std::clamp(-bound, -INFINITY, INFINITY);
-            I16 b2 = (I16)std::clamp(1 - bound, -INFINITY, INFINITY);
+            I16 b1 = (I16)std::clamp(-bound, -SCORE_INF, SCORE_INF);
+            I16 b2 = (I16)std::clamp(1 - bound, -SCORE_INF, SCORE_INF);
 
             in_null_search = true;
             null_searches++;
@@ -86,7 +81,7 @@ MoveScore Search::nega_max(
                 null_cutoffs++;
                 return { Move(), beta }; // eval after not moving
             }
-        }   
+        }
     }
 
     // Tests Moves.
@@ -94,7 +89,7 @@ MoveScore Search::nega_max(
     MoveList ml;
     MoveOrdering::generate<Color, GenType::PSEUDOS>(b, ml, ctx, priority_move, depth);
 
-    MoveScore best = { Move(), -INFINITY };
+    MoveScore best = { Move(), -SCORE_INF };
     I16 legal_move_count = 0;
 
     for (int i = 0; i < ml.size(); i++) {
@@ -103,7 +98,7 @@ MoveScore Search::nega_max(
         Context new_ctx = b.do_move<Color>(move, ctx);
 
         // filter out illegal moves
-        if (b.get_checks<Color>()) { 
+        if (b.get_checks<Color>()) {
             b.undo_move<Color>(move);
             continue;
         }
@@ -133,7 +128,7 @@ MoveScore Search::nega_max(
     // Checkmate or Stalemate.
 
     if (legal_move_count == 0) {
-        I16 score = b.get_checks<Color>() ? -INFINITY : 0;
+        I16 score = b.get_checks<Color>() ? -SCORE_INF : 0;
         return { Move(), score };
     }
 
@@ -188,7 +183,7 @@ MoveScore Search::nega_scout(
     MoveList ml;
     MoveOrdering::generate<Color, GenType::PSEUDOS>(b, ml, ctx, priority_move, depth);
 
-    MoveScore best = { Move(), -INFINITY };
+    MoveScore best = { Move(), -SCORE_INF };
     I16 legal_move_count = 0;
 
     for (int i = 0; i < ml.size(); i++) {
@@ -197,7 +192,7 @@ MoveScore Search::nega_scout(
         Context new_ctx = b.do_move<Color>(move, ctx);
 
         // filter out illegal moves
-        if (b.get_checks<Color>()) { 
+        if (b.get_checks<Color>()) {
             b.undo_move<Color>(move);
             continue;
         }
@@ -233,7 +228,7 @@ MoveScore Search::nega_scout(
     // Checkmate or Stalemate.
 
     if (legal_move_count == 0) {
-        I16 score = b.get_checks<Color>() ? -INFINITY : 0;
+        I16 score = b.get_checks<Color>() ? -SCORE_INF : 0;
         best = { Move(), score };
     }
 

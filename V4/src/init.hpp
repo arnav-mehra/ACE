@@ -1,14 +1,9 @@
 #pragma once
 
-#include "core/data.hpp"
-#include "position/kmagics.hpp"
-#include "position/mapped_moves.hpp"
-#include "position/zobrist.hpp"
-#include "eval/pesto.hpp"
+#include "position/init.hpp"
+#include "eval/evaluate.hpp"
 
-void init() {
-    MAPPED_MOVES::init();
-    KMAGICS::init();
-    ZOBRIST::init();
-    PeSTOs::init();
+inline void init() {
+    init_position();
+    Evaluate::init();
 }

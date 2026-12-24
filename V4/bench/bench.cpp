@@ -1,8 +1,7 @@
-#include "position/position.hpp"
-#include "core/moves.hpp"
+#include "position/board.hpp"
 #include "init.hpp"
 #include "eval/evaluate.hpp"
-#include "search/search_impl.hpp"
+#include "search/search.hpp"
 
 #include "timer.hpp"
 

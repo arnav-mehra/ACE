@@ -1,14 +1,27 @@
-#pragma once
-
 #include "board.hpp"
-#include "core/conversion.hpp"
-#include "core/assertion.hpp"
-#include "draw_history.hpp"
-#include "context_impl.hpp"
-
 #include <cstdio>
-#include <iostream>
-#include <string>
+
+Context::Context(Board& b, bool turn, bool castling_rights[4]) {
+    this->en_passant = 0;
+
+    this->hash = turn * ZOBRIST::turn_rand;
+
+    U64 castling_state = (
+          (1ULL << White::OO::ROOK_PRE ) * (1 - castling_rights[0])
+        | (1ULL << White::OOO::ROOK_PRE) * (1 - castling_rights[1])
+        | (1ULL << Black::OO::ROOK_PRE ) * (1 - castling_rights[2])
+        | (1ULL << Black::OOO::ROOK_PRE) * (1 - castling_rights[3])
+    );
+    this->moved = castling_state;
+    this->hash ^= castling_state;
+
+    for (int i = 0; i < 64; i++) {
+        Piece pc = b.get_board(i);
+        this->hash ^= ZOBRIST::piece_rands[(int)pc][i];
+    }
+}
+
+Context::Context() {}
 
 #define MAX_FEN_BOARD_LENGTH 90
 #define MAX_FEN_CASTLING_LENGTH 4
@@ -58,12 +71,12 @@ Context Board::from_fen(std::string fen_str, bool& turn) {
         else if ('1' <= ch && ch <= '9') {
             i += ch - '0';
         } else if (ch != '/') {
-            Piece pc = char_to_piece(ch); 
+            Piece pc = char_to_piece(ch);
             this->bitboards[(int) pc] |= 1ULL << i;
             this->set_board(i++, pc);
         }
     }
-    
+
     bitboards[(int)Piece::WHITE_ALL] = (
           bitboards[(int)Piece::WHITE_PAWN]
         | bitboards[(int)Piece::WHITE_KNIGHT]
@@ -92,7 +105,7 @@ Context Board::from_fen(std::string fen_str, bool& turn) {
         c.find("q") != not_found
     };
 
-    Context ctx = Context(this, turn == 'w', castling_rights);
+    Context ctx = Context(*this, turn == 'w', castling_rights);
 
     // Set en passant
 
@@ -115,30 +128,4 @@ void Board::print() {
         if (i % 8 == 7) std::cout << "\033[1;32m" << (8 - i / 8) << "\033[0m" << '\n';
     }
     std::cout << "\033[1;32m" << "a b c d e f g h" << "\033[0m" << '\n';
-}
-
-template<class Color>
-Flag Board::derive_flag(Square from, Square to) {
-    Piece piece = this->get_board(from);
-
-    bool is_capture = this->get_board(to) != Piece::NA;
-    bool is_promo = (piece == (Piece)Color::PAWN)
-                    && ((1ULL << to) & Color::FINAL_RANK);
-    if (is_capture && is_promo) return Flag::QUEEN_PROMO;
-    if (is_capture) return Flag::REGULAR;
-    if (is_promo) return Flag::QUEEN_PROMO;
-
-    // bool is_en_passant = (piece == (Piece)Color::PAWN)
-    //                      && (to == this->en_passant);
-    // if (is_en_passant) return Flag::EN_PASSANT;
-
-    bool is_short_castle = (piece == (Piece)Color::KING)
-                           && (to - from == 2);
-    if (is_short_castle) return Flag::CASTLE;
-
-    bool is_long_castle = (piece == (Piece)Color::KING)
-                          && (from - to == 2);
-    if (is_long_castle) return Flag::CASTLE;
-
-    return Flag::REGULAR;
 }

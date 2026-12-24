@@ -1,11 +1,3 @@
-#pragma once
-
-#include "search.hpp"
-
-#include <chrono>
-#include <thread>
-#include <future>
-
 template<class Color>
 MoveScore Search::search(
     Board& b,
@@ -29,7 +21,7 @@ MoveScore Search::search(
     // initial search.
 
     Search::stop_search = false;
-    MoveScore best = nega_max<Color>(b, ctx, 1, -INFINITY, INFINITY);
+    MoveScore best = nega_max<Color>(b, ctx, 1, -SCORE_INF, SCORE_INF);
 
     // iterative deepening.
 
@@ -37,7 +29,7 @@ MoveScore Search::search(
     I16 aspiration = INIT_ASPIRATION;
 
     for (int d = 2; d <= depth;) {
-        if (best.score == INFINITY || best.score == -INFINITY) break;
+        if (best.score == SCORE_INF || best.score == -SCORE_INF) break;
 
         // Short circuit time: if already used 2/3 of time, can't afford next depth, just return current best to save time.
 
@@ -66,6 +58,7 @@ MoveScore Search::search(
                 Search::stop_search = true;
                 return best;
             }
+            case std::future_status::deferred:
             case std::future_status::ready: {
                 MoveScore new_best = fut.get();
 
@@ -91,7 +84,7 @@ MoveScore Search::search(
         std::cout << "info depth " << d << "\n";
         std::cout << "info score cp " << best.score * (turn ? 1 : -1) << "\n";
         std::cout << "info pv " << best.move.to_string() << "\n";
-        
+
     }
 
     return best;

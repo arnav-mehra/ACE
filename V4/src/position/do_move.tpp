@@ -1,9 +1,3 @@
-#pragma once
-
-#include "board.hpp"
-#include "context_impl.hpp"
-#include "draw_history.hpp"
-
 template<class Color>
 void inline Board::remove_piece(Square sq, Piece pc, Piece pc_col_all) {
     this->set_board(sq, Piece::NA);
@@ -129,7 +123,7 @@ Context Board::do_move(Move& m, Context& old_ctx) {
     else if (fg == Flag::CASTLE) {
         if (to == Color::OO::KING_POST) {
             this->do_castle<Color, typename Color::OO >(ctx);
-        } 
+        }
         else {
             this->do_castle<Color, typename Color::OOO>(ctx);
         }

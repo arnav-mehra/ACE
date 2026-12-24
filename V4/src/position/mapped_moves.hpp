@@ -5,30 +5,30 @@
 #include <vector>
 
 namespace MAPPED_MOVES {
-    U64 KNIGHT_MOVES[NUM_SQUARES];
-    U64 KING_MOVES[NUM_SQUARES];
+    inline U64 KNIGHT_MOVES[NUM_SQUARES];
+    inline U64 KING_MOVES[NUM_SQUARES];
 
-    U64 BITS_BETWEEN[NUM_SQUARES][NUM_SQUARES];
+    inline U64 BITS_BETWEEN[NUM_SQUARES][NUM_SQUARES];
 
     typedef std::vector<std::pair<int, int>> DIRS;
 
-    DIRS KNIGHT_DIRECTIONS = {
+    inline DIRS KNIGHT_DIRECTIONS = {
         {-1, -2}, {-1, 2}, {1, -2}, {1, 2},
         {-2, -1}, {-2, 1}, {2, -1}, {2, 1},
     };
-    DIRS KING_DIRECTIONS = {
+    inline DIRS KING_DIRECTIONS = {
         {-1, -1}, {-1, 0}, {-1, 1},
         {0, 1}, {0, -1},
         {1, -1}, {1, 0}, {1, 1},
     };
-    DIRS WHITE_PAWN_ATTACK_DIRECTIONS = {
+    inline DIRS WHITE_PAWN_ATTACK_DIRECTIONS = {
         {-1, -1}, {-1, 1},
     };
-    DIRS BLACK_PAWN_ATTACK_DIRECTIONS = {
+    inline DIRS BLACK_PAWN_ATTACK_DIRECTIONS = {
         {1, -1}, {1, 1},
     };
 
-    void init_mapped_piece_moves(U64 (&bb)[64], DIRS& dirs) {
+    inline void init_mapped_piece_moves(U64 (&bb)[64], DIRS& dirs) {
         for (int sq = 0; sq < NUM_SQUARES; sq++) {
             U64& b = bb[sq]; b = 0;
             int r = sq >> 3, c = sq & 0b111;
@@ -44,7 +44,7 @@ namespace MAPPED_MOVES {
     }
 
     template<class Color, class Castle>
-    void init_mapped_castling_threats() {
+    inline void init_mapped_castling_threats() {
         Castle::KNIGHT_RISKS = 0ULL;
         Castle::PAWN_RISKS = 0ULL;
         Castle::KING_RISKS = 0ULL;
@@ -56,7 +56,7 @@ namespace MAPPED_MOVES {
         }
     }
 
-    void init_bits_between() {
+    inline void init_bits_between() {
         for (Square sq = 0; sq < NUM_SQUARES; sq++) {
             for (auto [ i, j ] : KING_DIRECTIONS) {
                 U64 cum = 0;
@@ -72,7 +72,7 @@ namespace MAPPED_MOVES {
         }
     }
 
-    void init() {
+    inline void init() {
         init_mapped_piece_moves(KNIGHT_MOVES, KNIGHT_DIRECTIONS);
         init_mapped_piece_moves(KING_MOVES, KING_DIRECTIONS);
         init_mapped_piece_moves(White::PAWN_ATTACKS, WHITE_PAWN_ATTACK_DIRECTIONS);
@@ -86,11 +86,11 @@ namespace MAPPED_MOVES {
         init_bits_between();
     }
 
-    U64 get_n_attacks(Square sq) {
+    inline U64 get_n_attacks(Square sq) {
         return KNIGHT_MOVES[sq];
     }
 
-    U64 get_k_attacks(Square sq) {
+    inline U64 get_k_attacks(Square sq) {
         return KING_MOVES[sq];
     }
 };

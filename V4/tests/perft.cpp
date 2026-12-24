@@ -1,4 +1,5 @@
 #include "perft.hpp"
+#include "position/init.hpp"
 
 #include <array>
 #include <iostream>
@@ -10,7 +11,7 @@ struct Case {
 };
 
 int main() {
-    init();
+    init_position();
     const Case cases[] = {
         {"startpos", {20, 400, 8902, 197281}},
         {"r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1",

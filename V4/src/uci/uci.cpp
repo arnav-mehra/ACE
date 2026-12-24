@@ -1,7 +1,7 @@
 #include "uci.hpp"
 
 #include "init.hpp"
-#include "search/search_impl.hpp"
+#include "search/search.hpp"
 
 #include <iostream>
 #include <sstream>

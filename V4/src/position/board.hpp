@@ -4,9 +4,12 @@
 #include "core/movelist.hpp"
 #include "board_array.hpp"
 #include "context.hpp"
-#include <string>
-#include <cstdio>
+#include "draw_history.hpp"
+#include "kmagics.hpp"
+#include "mapped_moves.hpp"
+
 #include <array>
+#include <string>
 
 class Board {
     std::array<U64, NUM_BITBOARDS> bitboards; // [Piece]
@@ -41,32 +44,33 @@ public:
         return ~this->get_occ();
     }
 
-    // test.hpp
+    // board.cpp
 
     void assert_board_consistency();
     bool operator==(Board &b);
 
-    // fen.hpp
+    // fen.cpp
 
     Context from_fen(std::string fen_str, bool& turn);
     void print();
     template<class> Flag derive_flag(Square from, Square to);
 
-    // gen_moves.hpp
+    // movegen.tpp
 
     template<class Color, GenType> void gen_moves(MoveList&, Context&);
-    // do_move.hpp && undo_move.hpp
+
+    // do_move.tpp && undo_move.tpp
 
     template<class Color> Context do_move(Move&, Context&);
     template<class Color> void undo_move(Move&);
 
-    // other.hpp
+    // checks.tpp
 
     template<class> U64 get_checks();
 
 private:
 
-    // gen_moves.hpp
+    // movegen.tpp
 
     template<class, GenType>   void gen_pawn_moves(MoveList&, Context&, U64 filter);
     template<class, Piece> U64  gen_piece_attacks(Square from_sq);
@@ -75,7 +79,7 @@ private:
     template<class Color, class Castle> U64 castling_checks();
     template<class Color, class Castle> void gen_castle(MoveList&, Context&);
 
-    // do_move.hpp
+    // do_move.tpp
 
     template<class Color> void remove_piece(Context&, Square, Piece, Piece col_all);
     template<class Color> void remove_piece(Square, Piece, Piece col_all);
@@ -91,16 +95,21 @@ private:
     template<class Color>  void do_promo     (Context& ctx, Flag flag, Piece capt, Square from, Square to);
     template<class Color, class Castle> void do_castle(Context&);
 
-    // undo_move.hpp
+    // undo_move.tpp
 
     template<class Color> void undo_regular   (Piece pc, Piece capt, Square from, Square to);
     template<class Color> void undo_en_passant(Square from, Square to);
     template<class Color> void undo_promo     (Flag, Piece capt, Square from, Square to);
     template<class Color, class Castle> void undo_castle();
 
-    // other.hpp
+    // checks.tpp
 
     template<class Color> U64 get_opp_attacks();
     template<class Color> U64 get_check_blocks(U64 checks);
     template<class Color> U64 get_pins();
 };
+
+#include "checks.tpp"
+#include "movegen.tpp"
+#include "do_move.tpp"
+#include "undo_move.tpp"

@@ -11,15 +11,15 @@ constexpr bool USE_KILLER_TABLE = true;
 namespace KillerTable {
     constexpr size_t SLOTS = 2;
 
-    U64 hits = 0;
-    U64 fill = 0;
-    U64 misses = 0;
-    U64 calls = 0;
+    inline U64 hits = 0;
+    inline U64 fill = 0;
+    inline U64 misses = 0;
+    inline U64 calls = 0;
 
-    U32 killers[MAX_DEPTH][SLOTS] = {};
-    U32 history[2][NUM_SQUARES][NUM_SQUARES] = {};
+    inline U32 killers[MAX_DEPTH][SLOTS] = {};
+    inline U32 history[2][NUM_SQUARES][NUM_SQUARES] = {};
 
-    bool has_move(Move& m, U16 depth) {
+    inline bool has_move(Move& m, U16 depth) {
         if constexpr (!USE_KILLER_TABLE) return false;
 
         U32 target = m.get_masked();
@@ -33,11 +33,11 @@ namespace KillerTable {
         return is_hit;
     }
 
-    bool has_quiet(Move& m, U16 depth) {
+    inline bool has_quiet(Move& m, U16 depth) {
         return has_move(m, depth);
     }
 
-    void add_move(bool turn, Move& m, U16 depth) {
+    inline void add_move(bool turn, Move& m, U16 depth) {
         if constexpr (!USE_KILLER_TABLE) return;
 
         if (m.get_capture() != Piece::NA) return;
@@ -51,7 +51,7 @@ namespace KillerTable {
         killers[depth][0] = m.get_masked();
     }
 
-    void clear_cells() {
+    inline void clear_cells() {
         for (auto& slots : killers) {
             slots[0] = 0U;
             slots[1] = 0U;

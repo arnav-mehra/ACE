@@ -1,0 +1,119 @@
+#include "board.hpp"
+#include "core/assertion.hpp"
+
+void Board::assert_board_consistency() {
+    // BITBOARD self-consistency.
+
+    // accidental aggregate miscalculation.
+    assert(
+        "WHITE_AGGREGATE",
+        bitboards[(int)Piece::WHITE_ALL] == (
+            bitboards[(int)Piece::WHITE_PAWN]
+            | bitboards[(int)Piece::WHITE_KNIGHT]
+            | bitboards[(int)Piece::WHITE_BISHOP]
+            | bitboards[(int)Piece::WHITE_ROOK]
+            | bitboards[(int)Piece::WHITE_QUEEN]
+            | bitboards[(int)Piece::WHITE_KING]
+        )
+    );
+    assert(
+        "BLACK_AGGREGATE",
+        bitboards[(int)Piece::BLACK_ALL] == (
+            bitboards[(int)Piece::BLACK_PAWN]
+            | bitboards[(int)Piece::BLACK_KNIGHT]
+            | bitboards[(int)Piece::BLACK_BISHOP]
+            | bitboards[(int)Piece::BLACK_ROOK]
+            | bitboards[(int)Piece::BLACK_QUEEN]
+            | bitboards[(int)Piece::BLACK_KING]
+        )
+    );
+
+    // accidental piece non-removal or addition.
+    // if piece overlap, additional +1 to pop_count.
+    assert(
+        "WHITE_EXCLUSIVITY",
+        pop_count(bitboards[(int)Piece::WHITE_ALL]) == (
+            pop_count(bitboards[(int)Piece::WHITE_PAWN])
+            + pop_count(bitboards[(int)Piece::WHITE_KNIGHT])
+            + pop_count(bitboards[(int)Piece::WHITE_BISHOP])
+            + pop_count(bitboards[(int)Piece::WHITE_ROOK])
+            + pop_count(bitboards[(int)Piece::WHITE_QUEEN])
+            + pop_count(bitboards[(int)Piece::WHITE_KING])
+        )
+    );
+    assert(
+        "BLACK_EXCLUSIVITY",
+        pop_count(bitboards[(int)Piece::BLACK_ALL]) == (
+            pop_count(bitboards[(int)Piece::BLACK_PAWN])
+            + pop_count(bitboards[(int)Piece::BLACK_KNIGHT])
+            + pop_count(bitboards[(int)Piece::BLACK_BISHOP])
+            + pop_count(bitboards[(int)Piece::BLACK_ROOK])
+            + pop_count(bitboards[(int)Piece::BLACK_QUEEN])
+            + pop_count(bitboards[(int)Piece::BLACK_KING])
+        )
+    );
+    assert(
+        "COLOR_EXCLUSIVITY",
+        0ULL == (
+            bitboards[(int)Piece::BLACK_ALL]
+            & bitboards[(int)Piece::WHITE_ALL]
+        )
+    );
+
+    // BOARD vs. BITBOARD consistency.
+
+    // presence
+    for (int pc = (int)Piece::WHITE_PAWN; pc <= (int)Piece::BLACK_KING; pc++) {
+        U64 cpy = bitboards[pc];
+        while (cpy) {
+            int sq = pop_lsb(cpy);
+            std::string name = PIECE_NAMES[pc] + " PRESENCE AT " + std::to_string(sq);
+            assert(name, this->get_board(sq) == (Piece)pc);
+        }
+    }
+    // void
+    U64 void_bits = ~(this->get_bitboard(Piece::BLACK_ALL) | this->get_bitboard(Piece::WHITE_ALL));
+    while (void_bits) {
+        int sq = pop_lsb(void_bits);
+        std::string name = "VOID AT " + std::to_string(sq);
+        assert(name, this->get_board(sq) == Piece::NA);
+    }
+
+    // OTHER
+
+    // accidental piece creation.
+    assert(
+        "WHITE OVERFLOW",
+        pop_count(bitboards[(int)Piece::WHITE_ALL]) <= 16
+    );
+    assert(
+        "BLACK OVERFLOW",
+        pop_count(bitboards[(int)Piece::BLACK_ALL]) <= 16
+    );
+    assert(
+        "WHITE PAWN OVERFLOW",
+        pop_count(bitboards[(int)Piece::WHITE_PAWN]) <= 8
+    );
+    assert(
+        "BLACK PAWN OVERFLOW",
+        pop_count(bitboards[(int)Piece::BLACK_PAWN]) <= 8
+    );
+
+    // success("ASSERTIONS PASSED!");
+}
+
+bool Board::operator==(Board &b) {
+    for (int i = 0; i < NUM_SQUARES; i++) {
+        if (b.get_board(i) != this->get_board(i)) {
+            std::cout << "NOT EQUAL: square " << i << "\n";
+            return false;
+        }
+    }
+    for (int i = 0; i < NUM_BITBOARDS; i++) {
+        if (b.get_bitboard(i) != this->get_bitboard(i)) {
+            std::cout << "NOT EQUAL: bitboard " << PIECE_NAMES[i] << "\n";
+            return false;
+        }
+    }
+    return true;
+}

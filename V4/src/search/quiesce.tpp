@@ -1,7 +1,3 @@
-#pragma once
-
-#include "search.hpp"
-
 template<class Color>
 I16 Search::quiesce(
     Board& b,
@@ -13,7 +9,7 @@ I16 Search::quiesce(
     quiesce_nodes++;
 
     I16 eval = (I16)(turn ? 1 : -1) * Evaluate::pestos(b) + (turn ? 10 : -10);
-    
+
     if (eval >= beta) return beta;
     alpha = std::max(alpha, eval);
 
@@ -27,7 +23,7 @@ I16 Search::quiesce(
         Context new_ctx = b.do_move<Color>(move, ctx);
 
         // filter out illegal moves
-        if (b.get_checks<Color>()) { 
+        if (b.get_checks<Color>()) {
             b.undo_move<Color>(move);
             continue;
         }

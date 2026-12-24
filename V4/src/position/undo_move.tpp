@@ -1,9 +1,3 @@
-#pragma once
-
-#include "board.hpp"
-#include "core/movelist.hpp"
-#include "draw_history.hpp"
-
 template<class Color>
 void inline Board::undo_regular(Piece pc, Piece capt, Square from, Square to) {
     this->move_piece<Color>(pc, to, from);

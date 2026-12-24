@@ -5,7 +5,7 @@
 
 #include <iostream>
 
-Piece char_to_piece(char pc) {
+inline Piece char_to_piece(char pc) {
     switch (pc) {
         case 'P': return Piece::WHITE_PAWN;
         case 'N': return Piece::WHITE_KNIGHT;
@@ -24,7 +24,7 @@ Piece char_to_piece(char pc) {
     return Piece::NA;
 }
 
-Flag char_to_promo_flag(char pc) {
+inline Flag char_to_promo_flag(char pc) {
     switch (pc) {
         case 'n': return Flag::KNIGHT_PROMO;
         case 'b': return Flag::BISHOP_PROMO;
@@ -34,17 +34,17 @@ Flag char_to_promo_flag(char pc) {
     return Flag::REGULAR;
 }
 
-char promo_flag_to_char(Flag flag) {
+inline char promo_flag_to_char(Flag flag) {
     switch (flag) {
         case Flag::KNIGHT_PROMO: return 'n';
         case Flag::BISHOP_PROMO: return 'b';
         case Flag::ROOK_PROMO:   return 'r';
         case Flag::QUEEN_PROMO:  return 'q';
+        default: return ' ';
     }
-    return ' ';
 }
 
-char piece_to_char(Piece pc) {
+inline char piece_to_char(Piece pc) {
     switch (pc) {
         case Piece::WHITE_PAWN:   return 'P';
         case Piece::WHITE_KNIGHT: return 'N';
@@ -64,14 +64,14 @@ char piece_to_char(Piece pc) {
     return '.';
 }
 
-Square string_to_square_num(char file_ch, char rank_ch) {
+inline Square string_to_square_num(char file_ch, char rank_ch) {
     Square file = file_ch - 'a';
     Square rank = 7 - (rank_ch - '1');
     Square sq_num = (rank << 3) + file;
     return sq_num;
 }
 
-std::string square_num_to_string(Square sq) {
+inline std::string square_num_to_string(Square sq) {
     Square file = sq & 0b111;
     Square rank =  0b111 - (sq >> 3);
     std::string str;
@@ -80,16 +80,16 @@ std::string square_num_to_string(Square sq) {
     return str;
 }
 
-void printBB(U64 bb) {
+inline void printBB(U64 bb) {
     for (Square i = 0; i < NUM_SQUARES; i++) {
         std::cout << ((bb >> i) & 0b1) << ' ';
         if (i % 8 == 7) std::cout << '\n';
     }
 } 
 
-const std::string INITIAL_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+inline const std::string INITIAL_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 
-const std::string FLAG_NAMES[] = {
+inline const std::string FLAG_NAMES[] = {
     "QUIET",
     
     "CAPTURE",
@@ -111,7 +111,7 @@ const std::string FLAG_NAMES[] = {
     "QUEEN_PROMO_CAPTURE",
 };
 
-const std::string PIECE_NAMES[] = { // 4 bits
+inline const std::string PIECE_NAMES[] = { // 4 bits
     "WHITE_PAWN",
     "WHITE_KNIGHT",
     "WHITE_BISHOP",

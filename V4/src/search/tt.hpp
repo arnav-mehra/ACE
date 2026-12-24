@@ -21,8 +21,8 @@ namespace TranspositionTable {
 
     // Stats
 
-    U64 hits = 0;
-    U64 misses = 0;
+    inline U64 hits = 0;
+    inline U64 misses = 0;
 
     // Data Structures
 
@@ -51,7 +51,7 @@ namespace TranspositionTable {
         Cell dep_cell; // depth_cell
     };
 
-    Entry table[TT_SIZE] = {};
+    inline Entry table[TT_SIZE] = {};
 
     // Functions
 
@@ -90,7 +90,7 @@ namespace TranspositionTable {
                         : NodeType::EXACT;
     }
 
-    void clear_cells() {
+    inline void clear_cells() {
         for (Entry& entry : table) {
             entry.dep_cell.hash_depth = 0ULL;
             entry.rec_cell.hash_depth = 0ULL;

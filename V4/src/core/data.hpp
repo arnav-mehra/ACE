@@ -8,8 +8,8 @@
 #define MAX_NUM_MOVES 216
 #define MAX_DEPTH 40
 
-U64 NON_LEFT_PIECES = 0xfefefefefefefefe;
-U64 NON_RIGHT_PIECES = 0x7f7f7f7f7f7f7f7f;
+inline U64 NON_LEFT_PIECES = 0xfefefefefefefefe;
+inline U64 NON_RIGHT_PIECES = 0x7f7f7f7f7f7f7f7f;
 
 namespace BB_SETS {
     constexpr U64 FILE[8] = {
@@ -35,7 +35,7 @@ namespace BB_SETS {
     };
 
     // [(7 - rank) + file]
-    U64 F_DIAGONAL[15] = {
+    inline U64 F_DIAGONAL[15] = {
         0x1ULL,
         0x102ULL,
         0x10204ULL,
@@ -54,7 +54,7 @@ namespace BB_SETS {
     };
 
     // [(7 - rank) - file + 7]
-    U64 B_DIAGONAL[15] = {
+    inline U64 B_DIAGONAL[15] = {
         0x80ULL,
         0x8040ULL,
         0x804020ULL,
@@ -239,23 +239,23 @@ class Black { public:
 
 // init static members...
 
-U64 White::PAWN_ATTACKS[64];
-U64 Black::PAWN_ATTACKS[64];
+inline U64 White::PAWN_ATTACKS[64];
+inline U64 Black::PAWN_ATTACKS[64];
 
-Square White::OO::NON_CHECKS[3] = { 60, 61, 62 };
-U64 White::OO::KNIGHT_RISKS;
-U64 White::OO::PAWN_RISKS;
-U64 White::OO::KING_RISKS;
-Square White::OOO::NON_CHECKS[3] = { 60, 59, 58 };
-U64 White::OOO::KNIGHT_RISKS;
-U64 White::OOO::PAWN_RISKS;
-U64 White::OOO::KING_RISKS;
+inline Square White::OO::NON_CHECKS[3] = { 60, 61, 62 };
+inline U64 White::OO::KNIGHT_RISKS;
+inline U64 White::OO::PAWN_RISKS;
+inline U64 White::OO::KING_RISKS;
+inline Square White::OOO::NON_CHECKS[3] = { 60, 59, 58 };
+inline U64 White::OOO::KNIGHT_RISKS;
+inline U64 White::OOO::PAWN_RISKS;
+inline U64 White::OOO::KING_RISKS;
 
-Square Black::OO::NON_CHECKS[3] = { 4, 5, 6 };
-U64 Black::OO::KNIGHT_RISKS;
-U64 Black::OO::PAWN_RISKS;
-U64 Black::OO::KING_RISKS;
-Square Black::OOO::NON_CHECKS[3] = { 2, 3, 4 };
-U64 Black::OOO::KNIGHT_RISKS;
-U64 Black::OOO::PAWN_RISKS;
-U64 Black::OOO::KING_RISKS;
+inline Square Black::OO::NON_CHECKS[3] = { 4, 5, 6 };
+inline U64 Black::OO::KNIGHT_RISKS;
+inline U64 Black::OO::PAWN_RISKS;
+inline U64 Black::OO::KING_RISKS;
+inline Square Black::OOO::NON_CHECKS[3] = { 2, 3, 4 };
+inline U64 Black::OOO::KNIGHT_RISKS;
+inline U64 Black::OOO::PAWN_RISKS;
+inline U64 Black::OOO::KING_RISKS;

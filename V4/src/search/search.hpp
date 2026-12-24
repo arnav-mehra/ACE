@@ -1,7 +1,6 @@
 #pragma once
 
-#include "position/position.hpp"
-#include "core/moves.hpp"
+#include "position/board.hpp"
 #include "eval/evaluate.hpp"
 #include "tt.hpp"
 #include "order.hpp"
@@ -9,7 +8,9 @@
 #include <unordered_set>
 #include <atomic>
 
-#define INFINITY INT16_MAX
+#include <limits>
+
+constexpr int SCORE_INF = std::numeric_limits<I16>::max();
 
 namespace Search {
 
@@ -24,19 +25,19 @@ namespace Search {
 
     // stats
 
-    U64 node_depth_hist[MAX_DEPTH] = {};
-    U64 quiesce_nodes = 0;
-    U64 negamax_nodes = 0;
-    U64 null_cutoffs = 0;
-    U64 null_searches = 0;
+    inline U64 node_depth_hist[MAX_DEPTH] = {};
+    inline U64 quiesce_nodes = 0;
+    inline U64 negamax_nodes = 0;
+    inline U64 null_cutoffs = 0;
+    inline U64 null_searches = 0;
 
     // search
 
-    bool in_null_search = false;
-    std::atomic<bool> stop_search = false;
+    inline bool in_null_search = false;
+    inline std::atomic<bool> stop_search = false;
 
     template<class Color>
-    static MoveScore search(
+    MoveScore search(
         Board& b,
         Context& ctx,
         U16 depth,

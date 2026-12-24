@@ -1,10 +1,3 @@
-#pragma once
-
-#include "board.hpp"
-#include "core/move.hpp"
-#include "init.hpp"
-#include "context_impl.hpp"
-
 // PAWNS: singles, doubles, promos, captures, promo-captures
 
 template<class Color, GenType Gn>
@@ -20,7 +13,7 @@ void Board::gen_pawn_moves(MoveList &moves, Context& ctx, U64 filter) {
 
     if constexpr (Gn == GenType::QUIETS || Gn == GenType::BLOCKS) {
         U64 singles = shift<Color::FORWARD>(reg_pawns)   & filter;
-        U64 doubles = shift<Color::FORWARD>(singles)     & filter & Color::PAWN_DOUBLE_RANK; 
+        U64 doubles = shift<Color::FORWARD>(singles)     & filter & Color::PAWN_DOUBLE_RANK;
         U64 promos  = shift<Color::FORWARD>(promo_pawns) & filter;
 
         while (singles) {
@@ -77,7 +70,7 @@ void Board::gen_pawn_moves(MoveList &moves, Context& ctx, U64 filter) {
             U64 pot_r_attackers = 1ULL << (ctx.en_passant - Color::FORWARD_LEFT );
             U64 pot_attackers = (pot_l_attackers & NON_RIGHT_PIECES) | (pot_r_attackers & NON_LEFT_PIECES);
             U64 attackers = pot_attackers & reg_pawns;
-            
+
             while (attackers) {
                 U64 from = pop_lsb(attackers);
                 U64 to = ctx.en_passant;
@@ -129,13 +122,13 @@ void Board::gen_piece_moves(MoveList &moves, U64 filter) {
 // CASTLES
 
 template<class Color, class Castle>
-void Board::gen_castle(MoveList& moves, Context& ctx) {    
+void Board::gen_castle(MoveList& moves, Context& ctx) {
     bool rook_exists = (this->get_bitboard(Color::ROOK) & (1ULL << Castle::ROOK_PRE)) != 0ULL;
 
     U64 moved    = ctx.moved_castling_pieces<Castle>();
     U64 blockers = Castle::EMPTY_MASK & this->get_occ();
     U64 checks   = castling_checks<Color, Castle>();
-    
+
     bool can_castle = ((blockers | checks | moved) == 0ULL) & rook_exists;
     moves.add_castle<Castle>(can_castle);
 }
@@ -175,4 +168,30 @@ void Board::gen_moves(MoveList& moves, Context& ctx) {
              get_board(move.get_from()) != Piece(Color::PAWN));
         move.set_metadata(captured, reversible);
     }
+}
+
+template<class Color>
+Flag Board::derive_flag(Square from, Square to) {
+    Piece piece = this->get_board(from);
+
+    bool is_capture = this->get_board(to) != Piece::NA;
+    bool is_promo = (piece == (Piece)Color::PAWN)
+                    && ((1ULL << to) & Color::FINAL_RANK);
+    if (is_capture && is_promo) return Flag::QUEEN_PROMO;
+    if (is_capture) return Flag::REGULAR;
+    if (is_promo) return Flag::QUEEN_PROMO;
+
+    // bool is_en_passant = (piece == (Piece)Color::PAWN)
+    //                      && (to == this->en_passant);
+    // if (is_en_passant) return Flag::EN_PASSANT;
+
+    bool is_short_castle = (piece == (Piece)Color::KING)
+                           && (to - from == 2);
+    if (is_short_castle) return Flag::CASTLE;
+
+    bool is_long_castle = (piece == (Piece)Color::KING)
+                          && (from - to == 2);
+    if (is_long_castle) return Flag::CASTLE;
+
+    return Flag::REGULAR;
 }

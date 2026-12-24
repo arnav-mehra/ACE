@@ -1,7 +1,7 @@
 #pragma once
 
 #include "history.hpp"
-#include "position/position.hpp"
+#include "position/board.hpp"
 #include <algorithm>
 
 namespace MoveOrdering {

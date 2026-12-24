@@ -145,7 +145,7 @@ namespace KMAGICS {
         }
     }
 
-    constexpr void init() {
+    inline void init() {
         for (Square i = 0; i < NUM_SQUARES; i++) {
             int rank = 7 - (i >> 3), file = i & 0b111;
             r_mask[i] = BB_SETS::RANK[rank] ^ BB_SETS::FILE[file];

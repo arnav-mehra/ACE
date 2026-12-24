@@ -1,23 +1,23 @@
 #pragma once
 
 #include "types.hpp"
-#include <functional>
+#include <bit>
 
 // Index of next square / number of trailing zeros.
 U32 lsb(U64 b) {
-    return __builtin_ctzll(b);
+    return std::countr_zero(b);
 }
 
-// BitScan via g++ intrinsics
+// Remove and return the least significant set bit.
 Square pop_lsb(U64 &b) {
     Square sq = lsb(b);
     b &= b - 1;
     return sq;
 }
 
-// Index of next square / number of trailing zeros.
+// Number of occupied squares.
 inline int pop_count(U64 b) {
-    return __builtin_popcountll(b);
+    return std::popcount(b);
 }
 
 template<int sh>

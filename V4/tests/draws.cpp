@@ -31,4 +31,23 @@ int main() {
     check(!engine.set_position("7k/8/8/8/8/8/8/KR6 w - - -1 1"), "Negative halfmove clock");
     load("7k/8/Q5K1/8/8/8/8/8 w - - 99 50");
     check(Mate::is_mate(engine.search(1).score), "Checkmate must beat the fifty-move rule");
+
+    auto check_draw_move = [&] {
+        auto result = engine.search(3);
+        check(result.score == 0 && engine.play(result.move.to_string()),
+              "A draw with legal moves must still supply a playable move");
+    };
+    load("startpos");
+    for (int i = 0; i < 2; ++i) {
+        for (auto move : {"g1f3", "g8f6", "f3g1", "f6g8"}) check(engine.play(move), move);
+    }
+    check_draw_move();
+    load("7k/8/8/8/8/8/8/KR6 w - - 100 98");
+    check_draw_move();
+    load("7k/6Q1/5K2/8/8/8/8/8 b - - 100 98");
+    auto mated = engine.search(2);
+    check(!mated.move.get_raw() && Mate::is_mate(mated.score), "Mate at draw threshold");
+    load("7k/5Q2/6K1/8/8/8/8/8 b - - 100 98");
+    auto stalemate = engine.search(2);
+    check(!stalemate.move.get_raw() && stalemate.score == 0, "Stalemate has no legal move");
 }

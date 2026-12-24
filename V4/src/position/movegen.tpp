@@ -182,15 +182,20 @@ bool Board::has_legal_move(Context& ctx) {
     const U64 pushers = get_bitboard(Color::PAWN) & shift<Color::BACKWARD>(get_unocc());
     if (pushers && !get_checks<Color>() && (pushers & ~get_pins<Color>())) return true;
 
+    return first_legal_move<Color>(ctx).get_raw() != 0;
+}
+
+template<class Color>
+Move Board::first_legal_move(Context& ctx) {
     MoveList moves;
     gen_moves<Color, GenType::PSEUDOS>(moves, ctx);
     for (int i = 0; i < moves.size(); ++i) {
         do_move<Color>(moves[i], ctx);
         const bool legal = !get_checks<Color>();
         undo_move<Color>(moves[i]);
-        if (legal) return true;
+        if (legal) return moves[i];
     }
-    return false;
+    return {};
 }
 
 template<class Color>

@@ -17,8 +17,12 @@ MoveScore Search::nega_max(
     }
 
     if (depth > 0 && b.draw_history().is_draw()) {
-        if (b.get_checks<Color>() && !b.has_legal_move<Color>(ctx)) return { Move(), Mate::mated_at(ply) };
-        return { Move(), 0 };
+        // UCI still needs a legal move when the root is scored as a draw.
+        const bool checked = b.get_checks<Color>() != 0;
+        Move move;
+        if (ply == 0 || checked) move = b.first_legal_move<Color>(ctx);
+        if (checked && !move.get_raw()) return { Move(), Mate::mated_at(ply) };
+        return { move, 0 };
     }
 
     // Quiescence: at nega_max leaf.

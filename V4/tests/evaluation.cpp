@@ -1,3 +1,4 @@
+#include "engine.hpp"
 #include "eval/pesto.hpp"
 #include "init.hpp"
 
@@ -51,4 +52,15 @@ int main() {
                tapered(Piece::WHITE_ROOK, 2));
     check_pair("4k3/8/8/8/8/8/1Q6/4K3 w - - 0 1", "4k3/1q6/8/8/8/8/8/4K3 b - - 0 1",
                tapered(Piece::WHITE_QUEEN, 4));
+
+    // A quiet leaf must score equally for either side to move after mirroring.
+    Engine engine;
+    if (!engine.set_position("7k/8/8/8/8/8/PPPPPPPP/4K3 w - - 0 1")) return 1;
+    const int white = engine.search(1).score;
+    if (!engine.set_position("4k3/pppppppp/8/8/8/8/8/7K b - - 0 1")) return 1;
+    const int black = engine.search(1).score;
+    if (white != black) {
+        std::cerr << "Mirrored quiescence scores differ: " << white << " vs " << black << '\n';
+        return 1;
+    }
 }

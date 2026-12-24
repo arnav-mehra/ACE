@@ -22,7 +22,7 @@ I16 Search::quiesce(
     } else {
         // Stalemate is a draw even if the static score would cut off.
         if (draw || !b.has_legal_move<Color>(ctx)) return 0;
-        const I16 eval = (turn ? 1 : -1) * (Evaluate::pestos(b) + 10);
+        const I16 eval = (turn ? 1 : -1) * Evaluate::pestos(b);
         if (eval >= beta) return beta;
         alpha = std::max(alpha, eval);
         MoveOrdering::generate<Color, GenType::TACTICAL>(killers, b, ml, ctx);

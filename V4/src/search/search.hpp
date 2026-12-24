@@ -9,6 +9,7 @@
 #include <chrono>
 #include <functional>
 #include <optional>
+#include <stop_token>
 
 using SearchReport = std::function<void(U16 depth, MoveScore result)>;
 
@@ -17,6 +18,7 @@ enum class SearchMode { AlphaBeta, PVS };
 struct SearchLimits {
     U16 depth = MAX_DEPTH;
     std::optional<double> seconds;
+    std::stop_token stop{};
 
     static double clock_budget(double remaining, double increment, int moves_to_go = 20);
 };
@@ -61,6 +63,7 @@ private:
     bool in_null_search = false;
     using Clock = std::chrono::steady_clock;
     Clock::time_point deadline;
+    std::stop_token cancellation;
     bool stop_search = false;
     U64 visited = 0;
     bool should_stop();

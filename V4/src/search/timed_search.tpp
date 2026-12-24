@@ -11,6 +11,7 @@ MoveScore Search::run(
         const auto budget = std::chrono::duration<double>(*limits.seconds);
         deadline = Clock::now() + std::chrono::duration_cast<Clock::duration>(budget);
     }
+    cancellation = limits.stop;
     stop_search = false;
     visited = 0;
 

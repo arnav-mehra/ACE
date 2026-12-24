@@ -3,36 +3,40 @@
 #include "engine.hpp"
 
 #include <algorithm>
+#include <condition_variable>
 #include <iostream>
+#include <mutex>
+#include <thread>
 #include <sstream>
 #include <string>
 
 namespace {
+std::mutex output;
+
 void report_iteration(U16 depth, MoveScore result) {
+    std::lock_guard guard(output);
     std::cout << "info depth " << depth << " score ";
     if (Mate::is_mate(result.score)) std::cout << "mate " << Mate::moves(result.score);
     else std::cout << "cp " << result.score;
     if (result.move.get_raw()) std::cout << " pv " << result.move.to_string();
-    std::cout << '\n';
+    std::cout << std::endl;
 }
 
 void report_best_move(Move best_move) {
-    if (best_move.get_raw() == 0) {
-        std::cout << "bestmove 0000\n";
-        return;
-    }
-    std::cout << "bestmove " << best_move.to_string() << "\n";
+    std::lock_guard guard(output);
+    std::cout << "bestmove " << (best_move.get_raw() ? best_move.to_string() : "0000") << std::endl;
 }
 } // namespace
 
 void uci::run() {
     Engine engine;
-    Move best_move;
+    std::jthread worker;
 
     std::string s;
     while (std::cin >> s) {
 
         if (s.compare("uci") == 0) {
+            std::lock_guard guard(output);
             std::cout << "id name " << "MyChess" << "\n";
             std::cout << "id author " << "Arnav" << "\n";
             std::cout << "uciok\n";
@@ -43,7 +47,8 @@ void uci::run() {
             continue; // NOT HANDLED/IGNOREABLE
         }
         if (s.compare("isready") == 0) {
-            std::cout << "readyok\n";
+            std::lock_guard guard(output);
+            std::cout << "readyok" << std::endl;
             continue;
         }
         if (s.compare("setoption") == 0) {
@@ -54,9 +59,18 @@ void uci::run() {
             std::string ln; std::getline(std::cin, ln); // eat args
             continue; // NOT HANDLED
         }
+        // Only the search thread accesses the engine until it has joined.
+        if (s == "stop" || s == "quit" || s == "position" || s == "ucinewgame" ||
+            s == "go" || s == "print") {
+            if (worker.joinable()) {
+                worker.request_stop();
+                worker.join();
+            }
+        }
+        if (s == "stop") continue;
+        if (s == "quit") return;
         if (s.compare("ucinewgame") == 0) {
             engine.set_position("startpos");
-            best_move = {};
             continue;
         }
         if (s == "position") {
@@ -71,7 +85,6 @@ void uci::run() {
                 std::cout << "info string invalid position\n";
                 continue;
             }
-            best_move = {};
             if (i != std::string::npos) {
                 std::istringstream moves(line.substr(i + 5));
                 std::string move;
@@ -118,14 +131,20 @@ void uci::run() {
                     limits.seconds = SearchLimits::clock_budget(time / 1000.0, increment / 1000.0, movestogo);
                 }
             }
-            best_move = engine.search(limits, report_iteration).move;
-            if (!is_infinite) report_best_move(best_move);
-        }
-        if (s == "stop") {
-            report_best_move(best_move);
+            worker = std::jthread([&engine, limits, is_infinite](std::stop_token stop) mutable {
+                limits.stop = stop;
+                const auto best = engine.search(limits, report_iteration);
+                if (is_infinite && !stop.stop_requested()) {
+                    // Even a forced mate must wait for "stop" in infinite mode.
+                    std::mutex mutex;
+                    std::unique_lock lock(mutex);
+                    std::condition_variable_any done;
+                    done.wait(lock, stop, [] { return false; });
+                }
+                report_best_move(best.move);
+            });
             continue;
         }
-        if (s == "quit") return;
         if (s == "print") {
             std::string type;
             std::cin >> type;

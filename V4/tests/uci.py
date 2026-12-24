@@ -60,6 +60,40 @@ class UciTest(unittest.TestCase):
         self.send("go depth 2")
         self.assertEqual(self.until("bestmove ")[-1], first)
 
+    def test_stop_does_not_repeat_a_completed_move(self):
+        self.send("go depth 1")
+        self.until("bestmove ")
+        self.send("stop")
+        self.send("isready")
+        self.assertEqual(self.until("readyok"), ["readyok"])
+
+    def test_ready_and_stop_during_search(self):
+        self.send("go infinite")
+        self.until("info depth 2 ")
+        self.send("isready")
+        lines = self.until("readyok", timeout=1)
+        self.assertFalse(any(line.startswith("bestmove") for line in lines))
+        self.send("stop")
+        self.assertNotEqual(self.until("bestmove ", timeout=1)[-1], "bestmove 0000")
+        self.send("go depth 2")
+        lines = self.until("bestmove ")
+        self.assertTrue(any(line.startswith("info depth 2 ") for line in lines))
+
+    def test_infinite_waits_after_mate(self):
+        self.send("position fen 7k/8/Q5K1/8/8/8/8/8 w - - 0 1")
+        self.send("go infinite")
+        self.until("info depth 1 score mate 1")
+        self.send("isready")
+        self.assertEqual(self.until("readyok"), ["readyok"])
+        self.send("stop")
+        self.assertIn(self.until("bestmove ")[-1], ("bestmove a6a8", "bestmove a6c8"))
+
+    def test_stop_before_depth_one(self):
+        self.send("position fen k7/8/q4Q2/8/K7/8/8/1r6 w - - 0 1")
+        self.send("go infinite")
+        self.send("stop")
+        self.assertEqual(self.until("bestmove ", timeout=1)[-1], "bestmove f6a6")
+
     def test_fixed_time(self):
         self.send("position startpos")
         self.send("go movetime 30 depth 12")

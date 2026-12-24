@@ -1,0 +1,12 @@
+# CMake build directories
+/build/
+/build-*/
+/cmake-build-*/
+
+# Local compiler and linker output
+*.exe
+a.out
+*.o
+*.obj
+*.pdb
+*.dSYM/

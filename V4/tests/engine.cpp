@@ -1,7 +1,23 @@
 #include "engine.hpp"
+#include "search/order.hpp"
 #include <iostream>
 
 int main() {
+    // Qxa6+ is forced, so the same capture must receive top priority on
+    // every iteration after the first, regardless of its previous score bits.
+    Engine forced;
+    if (!forced.set_position("k7/8/q4Q2/8/K7/8/8/1r6 w - - 0 1")) return 1;
+    int prioritized = 0;
+    forced.search(3, 900, 0, [&](U16 depth, MoveScore result) {
+        Move expected = result.move;
+        expected.set_score(MoveOrdering::MAX_SCORE);
+        if (depth > 1 && result.move.get_raw() == expected.get_raw()) ++prioritized;
+    });
+    if (prioritized != 2) {
+        std::cerr << "Previous root move lost priority during iterative deepening\n";
+        return 1;
+    }
+
     Engine first;
     const auto initial_hash = first.context().hash;
     if (first.set_position("8/8/8/8/8/8/8/8 w - - 0 1") ||

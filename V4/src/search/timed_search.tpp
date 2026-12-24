@@ -57,7 +57,8 @@ MoveScore Search::run(
             d,
             alpha,
             beta,
-            0
+            0,
+            best.move  // Root only, including retries of the same depth.
         );
         std::future_status status = fut.wait_until(end_time);
 

@@ -41,7 +41,8 @@ private:
     std::atomic<bool> stop_search = false;
 
     template<class Color>
-    MoveScore nega_max(Board&, Context&, U16 depth, I16 alpha, I16 beta, int ply);
+    MoveScore nega_max(Board&, Context&, U16 depth, I16 alpha, I16 beta, int ply,
+                       Move priority_move = {});
 
     template<class Color>
     MoveScore nega_scout(Board&, Context&, U16 depth, I16 alpha, I16 beta, int ply);

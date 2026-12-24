@@ -5,7 +5,8 @@ MoveScore Search::nega_max(
     U16 depth,
     I16 alpha,
     I16 beta,
-    int ply
+    int ply,
+    Move priority_move
 ) {
     constexpr bool turn = std::is_same<Color, White>::value;
     counters.node_depth_hist[depth]++;
@@ -26,8 +27,6 @@ MoveScore Search::nega_max(
         I16 score = quiesce<Color>(b, ctx, alpha, beta, ply);
         return { Move(), score };
     }
-
-    Move priority_move;
 
     // Null-Move Heuristic
 

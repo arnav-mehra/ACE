@@ -18,3 +18,16 @@ Run `./build/bench` to search the original V3 benchmark positions.
 
 Run `ctest --test-dir build --output-on-failure` to check legal move counts
 and board restoration through depth four on four standard positions.
+
+## Play
+
+Start `./build/mychess` for the UCI command loop. For a quick check, enter
+these commands one per line.
+
+```text
+uci
+isready
+position startpos moves e2e4
+go depth 4
+quit
+```

@@ -12,6 +12,11 @@
 
 namespace Search {
 
+    inline void clear_tables() {
+        TranspositionTable::clear_cells();
+        KillerTable::clear_cells();
+    }
+
     // constants
 
     constexpr U16 NULL_DEPTH_REDUCTION = 3;

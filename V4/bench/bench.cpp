@@ -19,7 +19,6 @@ U16 depth = 9;
 
 int main(int argc, char** argv) {
     init();
-    // CLI();
 
     bool turn = true;
     Context ctx = b.from_fen("8/4r3/p3r3/P2bBkp1/1P6/2P3Pp/4R2P/4R1K1 w - - 7 49", turn);
@@ -41,6 +40,7 @@ int main(int argc, char** argv) {
 
         for (string& fen : testing_fen) {
             bool turn;
+            Search::clear_tables();
             Context ctx = b.from_fen(fen, turn);
             if (turn) Search::search<White>(b, ctx, depth);
                  else Search::search<Black>(b, ctx, depth);

@@ -4,5 +4,5 @@
 #include "undo_move.hpp"
 #include "checks.hpp"
 #include "movegen.hpp"
-#include "interface.hpp"
+#include "fen.hpp"
 #include "context_impl.hpp"

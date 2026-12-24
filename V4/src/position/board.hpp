@@ -46,7 +46,7 @@ public:
     void assert_board_consistency();
     bool operator==(Board &b);
 
-    // interface.hpp
+    // fen.hpp
 
     Context from_fen(std::string fen_str, bool& turn);
     void print();

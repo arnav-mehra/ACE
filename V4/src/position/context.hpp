@@ -21,7 +21,7 @@ struct Context {
 
     template<class Castle> U64 moved_castling_pieces();
 
-    void print() {
+    void print() const {
         std::cout << "moved:\n";
         printBB(moved);
         std::cout << "hash: " << std::hex << hash << '\n';

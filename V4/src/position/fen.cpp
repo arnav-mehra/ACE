@@ -122,7 +122,7 @@ Context Board::from_fen(std::string fen_str, bool& turn) {
     return ctx;
 }
 
-void Board::print() {
+void Board::print() const {
     for (int i = 0; i < 64; i++) {
         std::cout << piece_to_char(this->get_board(i)) << ' ';
         if (i % 8 == 7) std::cout << "\033[1;32m" << (8 - i / 8) << "\033[0m" << '\n';

@@ -8,7 +8,7 @@ add_library(position src/position/board.cpp src/position/fen.cpp)
 target_compile_features(position PUBLIC cxx_std_20)
 target_include_directories(position PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 
-add_library(my_chess src/eval/evaluate.cpp src/search/search.cpp)
+add_library(my_chess src/engine.cpp src/eval/evaluate.cpp src/search/search.cpp)
 target_link_libraries(my_chess PUBLIC position Threads::Threads)
 
 add_executable(mychess src/main.cpp src/uci/uci.cpp)
@@ -22,4 +22,8 @@ if(BUILD_TESTING)
     add_executable(perft tests/perft.cpp)
     target_link_libraries(perft PRIVATE position)
     add_test(NAME perft COMMAND perft)
+
+    add_executable(engine_test tests/engine.cpp)
+    target_link_libraries(engine_test PRIVATE my_chess)
+    add_test(NAME engine_isolation COMMAND engine_test)
 endif()

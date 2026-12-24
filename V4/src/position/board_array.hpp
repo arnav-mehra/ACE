@@ -6,7 +6,7 @@ class BoardArr {
 public:
     U8 arr[64];
 
-    Piece get(int i) {
+    Piece get(int i) const {
         return (Piece)arr[i];
     }
 

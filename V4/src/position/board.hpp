@@ -23,7 +23,7 @@ public:
     // getters + setters
 
     template<typename Sq>
-    Piece get_board(Sq sq) {
+    Piece get_board(Sq sq) const {
         return board.get((int)sq);
     }
 
@@ -54,7 +54,7 @@ public:
     // fen.cpp
 
     Context from_fen(std::string fen_str, bool& turn);
-    void print();
+    void print() const;
     template<class> Flag derive_flag(Square from, Square to);
 
     // movegen.tpp

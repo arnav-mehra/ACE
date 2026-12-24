@@ -1,0 +1,26 @@
+#pragma once
+
+#include "search/search.hpp"
+#include <string>
+#include <string_view>
+
+class Engine {
+public:
+    Engine();
+
+    void set_position(const std::string& fen);
+    bool play(std::string_view notation);
+    MoveList moves();
+    MoveScore search(U16 depth, double time_left = 900.0, double increment = 0.0);
+
+    bool white_to_move() const { return white; }
+    const Board& board() const { return position; }
+    const Context& context() const { return ctx; }
+    SearchStats stats() const { return searcher.stats(); }
+
+private:
+    Board position;
+    Context ctx;
+    bool white = true;
+    Search searcher;
+};

@@ -15,3 +15,6 @@ cmake --build build --parallel
 ```
 
 Run `./build/bench` to search the original V3 benchmark positions.
+
+Run `ctest --test-dir build --output-on-failure` to check legal move counts
+and board restoration through depth four on four standard positions.

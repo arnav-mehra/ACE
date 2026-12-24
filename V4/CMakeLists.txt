@@ -11,3 +11,10 @@ target_link_libraries(my_chess INTERFACE Threads::Threads)
 
 add_executable(bench main.cpp)
 target_link_libraries(bench PRIVATE my_chess)
+
+include(CTest)
+if(BUILD_TESTING)
+    add_executable(perft tests/perft.cpp)
+    target_link_libraries(perft PRIVATE my_chess)
+    add_test(NAME perft COMMAND perft)
+endif()

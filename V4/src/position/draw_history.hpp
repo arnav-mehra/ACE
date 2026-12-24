@@ -13,9 +13,17 @@ class DrawHistory {
     };
 
     std::vector<Entry> history;
+    U16 initial_halfmoves = 0;
+
+    // A FEN supplies elapsed halfmoves, not the positions that preceded it.
+    int halfmove_clock() const {
+        const auto first = history.back().last_irreversible;
+        return int(history.size() - 1 - first) + (first == 0 ? initial_halfmoves : 0);
+    }
 
 public:
-    void reset(U64 hash) {
+    void reset(U64 hash, U16 halfmoves = 0) {
+        initial_halfmoves = halfmoves;
         history.clear();
         history.push_back({hash, 0});
     }
@@ -36,14 +44,14 @@ public:
         for (auto i = current.last_irreversible; i < history.size(); ++i) {
             repetitions += history[i].hash == current.hash;
         }
-        return {repetitions, int(history.size() - 1 - current.last_irreversible)};
+        return {repetitions, halfmove_clock()};
     }
 
     // The board key alone cannot distinguish lines with different draw
     // possibilities. Only positions since the last irreversible move matter.
     U64 prior_hash() const {
         const auto first = history.back().last_irreversible;
-        U64 key = history.size() - 1 - first;
+        U64 key = halfmove_clock();
         for (auto i = first; i + 1 < history.size(); ++i) {
             key = std::rotl(key, 13) + history[i].hash;
         }

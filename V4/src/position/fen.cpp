@@ -1,4 +1,5 @@
 #include "board.hpp"
+#include <charconv>
 #include <sstream>
 #include <stdexcept>
 
@@ -23,6 +24,16 @@ Context Board::from_fen(std::string fen_str, bool& turn) {
         (side != "w" && side != "b") ||
         (castling != "-" && (castling.size() > 4 || castling.find_first_not_of("KQkq") != std::string::npos))) {
         throw std::invalid_argument("invalid FEN fields");
+    }
+    // Also accept four-field positions with no clock.
+    U16 halfmoves = 0;
+    std::string field;
+    if (input >> field) {
+        const auto end = field.data() + field.size();
+        const auto [ptr, error] = std::from_chars(field.data(), end, halfmoves);
+        if (error != std::errc{} || ptr != end) {
+            throw std::invalid_argument("invalid halfmove clock");
+        }
     }
     turn = side == "w";
     if (ep != "-" && (ep.size() != 2 || ep[0] < 'a' || ep[0] > 'h' ||
@@ -94,7 +105,7 @@ Context Board::from_fen(std::string fen_str, bool& turn) {
         else set_en_passant<Black>(ctx, target);
     }
 
-    history.reset(ctx.hash);
+    history.reset(ctx.hash, halfmoves);
 
     return ctx;
 }

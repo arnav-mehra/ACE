@@ -46,7 +46,7 @@ MoveScore Search::nega_max(
 
     // Null-Move Heuristic
 
-    if (depth >= NULL_DEPTH_REDUCTION && !Mate::is_mate(beta)) {
+    if (!mate_search && depth >= NULL_DEPTH_REDUCTION && !Mate::is_mate(beta)) {
         U64 no_checks = b.get_checks<Color>() == 0ULL;
         I16 static_eval = (turn ? 1 : -1) * Evaluate::pestos(b);
 

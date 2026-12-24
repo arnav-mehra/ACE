@@ -126,6 +126,7 @@ void uci::run() {
             const auto increment = engine.white_to_move() ? winc : binc;
             // The side to move plays its Nth move at ply 2*N - 1.
             if (mate > 0 && mate <= MAX_DEPTH / 2) depth = std::min(depth, 2 * mate - 1);
+            limits.mate_search = mate > 0;
             limits.depth = std::clamp(depth, 1, MAX_DEPTH);
             if (!is_infinite) {
                 if (movetime >= 0) limits.seconds = movetime / 1000.0;

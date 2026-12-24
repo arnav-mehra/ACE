@@ -11,6 +11,11 @@ MoveScore Search::run(
         const auto budget = std::chrono::duration<double>(*limits.seconds);
         deadline = Clock::now() + std::chrono::duration_cast<Clock::duration>(budget);
     }
+    if (mate_search != limits.mate_search) {
+        // Ordinary results can depend on speculative pruning.
+        tt.clear_cells();
+        mate_search = limits.mate_search;
+    }
     cancellation = limits.stop;
     stop_search = false;
     visited = 0;

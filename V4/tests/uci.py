@@ -124,5 +124,14 @@ class UciTest(unittest.TestCase):
         self.assertNotEqual(self.until("bestmove ", timeout=1)[-1], "bestmove 0000")
 
 
+    def test_only_mate_after_quiet_king_move(self):
+        self.send("position fen 1Q6/8/8/1b6/3K4/8/8/1k6 w - - 0 1")
+        self.send("go depth 5")
+        self.until("bestmove ")
+        self.send("go mate 3")
+        lines = self.until("bestmove ")
+        self.assertEqual(lines[-1], "bestmove d4c3")
+        self.assertIn("score mate 3", lines[-2])
+
 if __name__ == "__main__":
     unittest.main()

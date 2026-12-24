@@ -24,6 +24,7 @@ SearchStats Search::stats() const {
     result.killer_misses = killers.misses;
     result.tt_hits = tt.hits;
     result.tt_misses = tt.misses;
+    result.tt_cutoffs = tt.cutoffs;
     return result;
 }
 

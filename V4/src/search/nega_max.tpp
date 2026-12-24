@@ -28,6 +28,17 @@ MoveScore Search::nega_max(
         return { Move(), score };
     }
 
+    // The root uses the previous iteration's best move. A synthetic pass
+    // has no matching game history, so keep its whole subtree out of the TT.
+    const bool cacheable = ply > 0 && !in_null_search;
+    const I16 original_alpha = alpha;
+    const U64 history = cacheable ? b.draw_history().prior_hash() : 0;
+    if (cacheable) {
+        const auto hit = tt.probe(ctx.hash, history, depth, ply, alpha, beta);
+        if (hit.cutoff) return {hit.move, *hit.cutoff};
+        priority_move = hit.move;
+    }
+
     // Null-Move Heuristic
 
     if (depth >= NULL_DEPTH_REDUCTION && !Mate::is_mate(beta)) {
@@ -47,6 +58,7 @@ MoveScore Search::nega_max(
             I16 b1 = (I16)std::clamp(-bound, -SCORE_INF, SCORE_INF);
             I16 b2 = (I16)std::clamp(1 - bound, -SCORE_INF, SCORE_INF);
 
+            const bool was_in_null_search = in_null_search;
             in_null_search = true;
             counters.null_searches++;
 
@@ -59,7 +71,7 @@ MoveScore Search::nega_max(
             );
             null_best.score *= -1;
 
-            in_null_search = false;
+            in_null_search = was_in_null_search;
 
             if (null_best.score >= beta) {
                 counters.null_cutoffs++;
@@ -116,6 +128,9 @@ MoveScore Search::nega_max(
         return { Move(), score };
     }
 
+    if (cacheable && !stop_search) {
+        tt.store(ctx.hash, history, depth, ply, original_alpha, beta, best);
+    }
     return best;
 }
 

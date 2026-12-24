@@ -21,10 +21,13 @@ struct SearchStats {
     U64 killer_misses = 0;
     U64 tt_hits = 0;
     U64 tt_misses = 0;
+    U64 tt_cutoffs = 0;
 };
 
 class Search {
 public:
+    explicit Search(bool use_tt = true) : tt(use_tt) {}
+
     void clear_tables();
     SearchStats stats() const;
 

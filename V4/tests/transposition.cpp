@@ -1,4 +1,5 @@
-#include "search/tt.hpp"
+#include "init.hpp"
+#include "search/search.hpp"
 #include <cstdlib>
 #include <iostream>
 
@@ -8,6 +9,23 @@ void check(bool ok, const char* description) {
         std::cerr << description << '\n';
         std::exit(1);
     }
+}
+
+void compare_search(const char* fen) {
+    Board board;
+    bool white;
+    auto ctx = board.from_fen(fen, white);
+    auto run = [&](Search& search) {
+        return white ? search.run<White>(board, ctx, 4)
+                     : search.run<Black>(board, ctx, 4);
+    };
+    Search off(false), on;
+    auto expected = run(off);
+    auto actual = run(on);
+    check(!off.stats().tt_hits && !off.stats().tt_misses, "Disabled search used the table");
+    check(on.stats().tt_hits && on.stats().tt_cutoffs, "Search never reused a cached score");
+    check(actual.score == expected.score && actual.move.get_masked() == expected.move.get_masked(),
+          fen);
 }
 }
 
@@ -51,4 +69,10 @@ int main() {
     TranspositionTable disabled(false);
     disabled.store(1, 0, 4, 0, -100, 100, {first, 5});
     check(!disabled.probe(1, 0, 4, 0, -100, 100).cutoff, "Disabled table reused a score");
+
+    init();
+    compare_search("startpos");
+    compare_search("rnb1kbnr/5ppp/p1p5/1pPpp1q1/1P4P1/7P/PQ1PPP2/RNB1KBNR b KQkq - 1 7");
+    compare_search("rnbqkbnr/pp1p4/5p1p/2p3p1/2P1p3/Q2P2PB/PP2PP1P/RNBK2NR b kq - 1 7");
+    compare_search("r2q1bnr/p2np1p1/3p2k1/6Pp/PPp5/2R2P2/2PPK2P/1NB1Q1NR w - - 2 18");
 }

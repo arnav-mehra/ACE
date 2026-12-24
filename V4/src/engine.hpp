@@ -11,7 +11,8 @@ public:
     void set_position(const std::string& fen);
     bool play(std::string_view notation);
     MoveList moves();
-    MoveScore search(U16 depth, double time_left = 900.0, double increment = 0.0);
+    MoveScore search(U16 depth, double time_left = 900.0, double increment = 0.0,
+                     const SearchReport& report = {});
 
     bool white_to_move() const { return white; }
     const Board& board() const { return position; }

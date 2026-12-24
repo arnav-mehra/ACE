@@ -8,6 +8,12 @@
 #include <string>
 
 namespace {
+void report_iteration(U16 depth, MoveScore result) {
+    std::cout << "info depth " << depth << " score cp " << result.score;
+    if (result.move.get_raw()) std::cout << " pv " << result.move.to_string();
+    std::cout << '\n';
+}
+
 void play_best_move(Engine& engine, Move best_move) {
     if (best_move.get_raw() == 0) {
         std::cout << "bestmove 0000\n";
@@ -89,8 +95,8 @@ void uci::run() {
             int nodes, mate, movetime; // don't care about these
             bool is_infinite = false;
 
-            while (ss.rdbuf()->in_avail() >= 4) {
-                std::string cmd; ss >> cmd;
+            std::string cmd;
+            while (ss >> cmd) {
                 if      (cmd.compare("wtime")     == 0) ss >> wtime;
                 else if (cmd.compare("btime")     == 0) ss >> btime;
                 else if (cmd.compare("winc")      == 0) ss >> winc;
@@ -106,7 +112,7 @@ void uci::run() {
             const auto time = engine.white_to_move() ? wtime : btime;
             const auto increment = engine.white_to_move() ? winc : binc;
             best_move = engine.search(std::clamp(depth, 1, MAX_DEPTH),
-                                      time / 1000.0, increment / 1000.0).move;
+                                      time / 1000.0, increment / 1000.0, report_iteration).move;
             if (!is_infinite) play_best_move(engine, best_move);
         }
         if (s == "stop") {

@@ -6,6 +6,9 @@
 
 #include <array>
 #include <atomic>
+#include <functional>
+
+using SearchReport = std::function<void(U16 depth, MoveScore result)>;
 
 struct SearchStats {
     std::array<U64, MAX_DEPTH + 1> node_depth_hist{};
@@ -26,7 +29,8 @@ public:
 
     template<class Color>
     MoveScore run(Board& board, Context& ctx, U16 depth,
-                  double time_left = 900.0, double increment = 0.0);
+                  double time_left = 900.0, double increment = 0.0,
+                  const SearchReport& report = {});
 
 private:
     KillerTable killers;

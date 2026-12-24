@@ -11,7 +11,11 @@ int main() {
     if (second.white_to_move() || !first.white_to_move()) return 1;
 
     // Black's pawn move and search must leave White's reversible history intact.
-    second.search(3);
+    int completed = 0;
+    second.search(3, 900, 0, [&](U16 depth, MoveScore) {
+        if (depth == completed + 1) ++completed;
+    });
+    if (completed != 3) return 1;
     if (first.stats().negamax_nodes != 0 || second.stats().negamax_nodes == 0) return 1;
     if (first.board().draw_history().get_rule_stats() != std::pair{1, 2}) return 1;
 

@@ -4,10 +4,9 @@ MoveScore Search::run(
     Context& ctx,
     U16 depth,
     double time_left,
-    double increment
+    double increment,
+    const SearchReport& report
 ) {
-    constexpr bool turn = std::is_same<Color, White>::value;
-
     depth = std::clamp<U16>(depth, 1, MAX_DEPTH);
 
     // estimate time to move.
@@ -17,13 +16,14 @@ MoveScore Search::run(
     constexpr double INC_USAGE = 0.8;
     constexpr double MOVE_OVERHEAD = 20.0;
     double target_time = (time_left / MOVE_OVERHEAD) + increment * INC_USAGE - EXP_LATENCY;
-    std::cout << "info string search_time " << target_time << "\n";
     auto end_time = start_time + std::chrono::duration<double>(target_time);
 
     // initial search.
 
     stop_search = false;
     MoveScore best = nega_max<Color>(b, ctx, 1, -SCORE_INF, SCORE_INF);
+
+    if (report) report(1, best);
 
     // iterative deepening.
 
@@ -82,12 +82,7 @@ MoveScore Search::run(
             }
         }
 
-        // print result
-
-        std::cout << "info depth " << d << "\n";
-        std::cout << "info score cp " << best.score * (turn ? 1 : -1) << "\n";
-        std::cout << "info pv " << best.move.to_string() << "\n";
-
+        if (report) report(d - 1, best);
     }
 
     return best;

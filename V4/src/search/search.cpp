@@ -31,5 +31,5 @@ SearchStats Search::stats() const {
 #include "nega_max.tpp"
 #include "timed_search.tpp"
 
-template MoveScore Search::run<White>(Board&, Context&, U16, double, double);
-template MoveScore Search::run<Black>(Board&, Context&, U16, double, double);
+template MoveScore Search::run<White>(Board&, Context&, U16, double, double, const SearchReport&);
+template MoveScore Search::run<Black>(Board&, Context&, U16, double, double, const SearchReport&);

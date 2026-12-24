@@ -92,7 +92,7 @@ MoveScore Search::nega_max(
     // Tests Moves.
 
     MoveList ml;
-    b.gen_order_moves<Color, GenType::PSEUDOS>(ml, ctx, priority_move, depth);
+    MoveOrdering::generate<Color, GenType::PSEUDOS>(b, ml, ctx, priority_move, depth);
 
     MoveScore best = { Move(), -INFINITY };
     I16 legal_move_count = 0;
@@ -186,7 +186,7 @@ MoveScore Search::nega_scout(
     // Tests Moves.
 
     MoveList ml;
-    b.gen_moves<Color, GenType::PSEUDOS>(ml, ctx, priority_move, depth);
+    MoveOrdering::generate<Color, GenType::PSEUDOS>(b, ml, ctx, priority_move, depth);
 
     MoveScore best = { Move(), -INFINITY };
     I16 legal_move_count = 0;

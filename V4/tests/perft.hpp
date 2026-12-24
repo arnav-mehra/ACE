@@ -97,7 +97,6 @@ namespace Perft {
 
         MoveList ml;
         b.gen_moves<Color, GenType::PSEUDOS>(ml, ctx);
-        ml.fill_moves<Color, GenType::PSEUDOS>(&b);
 
         U64 cnt = 0;
         for (int i = 0; i < ml.size(); i++) {

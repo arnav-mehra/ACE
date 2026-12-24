@@ -4,6 +4,7 @@
 #include "core/moves.hpp"
 #include "eval/evaluate.hpp"
 #include "tt.hpp"
+#include "order.hpp"
 #include <algorithm>
 #include <unordered_set>
 #include <atomic>

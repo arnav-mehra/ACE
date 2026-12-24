@@ -30,10 +30,13 @@ struct Move {
     U64 get_from_bit();
     U64 get_to_bit();
 
-    template<class Color, GenType Gn> void set_score_capt(void* b, Move& priority, U16 depth);
-    U32 get_move_score(Piece pc, Piece capt, Flag flag, U16 depth, Move& priority);
-    U32 get_capture_score(Piece pc, Piece capt, Flag flag, U16 depth, Move& priority);
-    U32 get_quiet_score(Piece pc, Flag flag, Square from, Square to, U16 depth, Move& priority);
+    void set_metadata(Piece capture, bool reversible) {
+        data = (data & 0xffffU) | (U32(capture) << 16) | (U32(reversible) << 20);
+    }
+
+    void set_score(U32 score) {
+        data = get_masked() | (score << 21);
+    }
 
     bool operator==(const Move& m);
     bool operator> (const Move& m);

@@ -55,13 +55,6 @@ public:
     // gen_moves.hpp
 
     template<class Color, GenType> void gen_moves(MoveList&, Context&);
-    template<class Color, GenType> void gen_order_moves(
-        MoveList&,
-        Context&,
-        Move = Move(),
-        U16 depth = 0
-    );
-
     // do_move.hpp && undo_move.hpp
 
     template<class Color> Context do_move(Move&, Context&);

@@ -18,7 +18,7 @@ I16 Search::quiesce(
     alpha = std::max(alpha, eval);
 
     MoveList ml;
-    b.gen_order_moves<Color, GenType::CAPTURES>(ml, ctx);
+    MoveOrdering::generate<Color, GenType::CAPTURES>(b, ml, ctx);
     if (ml.size() == 0) return eval;
 
     for (int i = 0; i < ml.size(); i++) {

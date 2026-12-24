@@ -41,3 +41,14 @@ void MoveList::print() {
         std::cout << (i + 1) << ": " << move_list[i].to_string() << '\n';
     }
 }
+
+void MoveList::sort() { // insertion sort
+    for (int i = 1; i < cnt; i++) {
+        Move subject = move_list[i]; // save value of subject
+        int j;
+        for (j = i - 1; j >= 0 && subject > move_list[j]; j--) {
+            move_list[j + 1] = move_list[j];
+        }
+        move_list[j + 1] = subject; // insert subject
+    }
+}

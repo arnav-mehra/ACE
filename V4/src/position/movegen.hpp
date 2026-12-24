@@ -163,16 +163,16 @@ void Board::gen_moves(MoveList& moves, Context& ctx) {
             this->gen_castle<Color, typename Color::OOO>(moves, ctx);
         }
     }
-}
 
-template<class Color, GenType Gn>
-void Board::gen_order_moves(
-    MoveList& ml,
-    Context& ctx,
-    Move priority_move,
-    U16 depth
-) {
-    this->gen_moves<Color, Gn>(ml, ctx);
-    ml.fill_moves<Color, Gn>(this, depth, priority_move);
-    ml.sort();
+    // The board supplies the facts required to make and undo each move.
+    for (int i = 0; i < moves.size(); ++i) {
+        Move& move = moves[i];
+        const auto flag = move.get_flag();
+        const Piece captured = flag == Flag::EN_PASSANT
+            ? Piece(Color::OPP_PAWN) : get_board(move.get_to());
+        const bool reversible = flag == Flag::CASTLE ||
+            (flag == Flag::REGULAR && captured == Piece::NA &&
+             get_board(move.get_from()) != Piece(Color::PAWN));
+        move.set_metadata(captured, reversible);
+    }
 }

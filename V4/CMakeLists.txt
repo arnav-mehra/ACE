@@ -19,6 +19,12 @@ target_link_libraries(bench PRIVATE my_chess)
 
 include(CTest)
 if(BUILD_TESTING)
+    find_package(Python3 COMPONENTS Interpreter QUIET)
+    if(Python3_Interpreter_FOUND)
+        add_test(NAME uci COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tests/uci.py $<TARGET_FILE:mychess>)
+        set_tests_properties(uci PROPERTIES TIMEOUT 20)
+    endif()
+
     add_executable(perft tests/perft.cpp)
     target_link_libraries(perft PRIVATE position)
     add_test(NAME perft COMMAND perft)

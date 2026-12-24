@@ -16,13 +16,12 @@ void report_iteration(U16 depth, MoveScore result) {
     std::cout << '\n';
 }
 
-void play_best_move(Engine& engine, Move best_move) {
+void report_best_move(Move best_move) {
     if (best_move.get_raw() == 0) {
         std::cout << "bestmove 0000\n";
         return;
     }
     std::cout << "bestmove " << best_move.to_string() << "\n";
-    engine.play(best_move.to_string());
 }
 } // namespace
 
@@ -113,10 +112,10 @@ void uci::run() {
             const auto increment = engine.white_to_move() ? winc : binc;
             best_move = engine.search(std::clamp(depth, 1, MAX_DEPTH),
                                       time / 1000.0, increment / 1000.0, report_iteration).move;
-            if (!is_infinite) play_best_move(engine, best_move);
+            if (!is_infinite) report_best_move(best_move);
         }
         if (s == "stop") {
-            play_best_move(engine, best_move);
+            report_best_move(best_move);
             continue;
         }
         if (s == "quit") return;

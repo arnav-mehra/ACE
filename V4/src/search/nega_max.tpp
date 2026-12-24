@@ -80,6 +80,8 @@ MoveScore Search::nega_max(
             if (stop_search) return { Move(), 0 };
 
             if (null_best.score >= beta) {
+                // A pass cannot establish a lower bound in stalemate.
+                if (!b.has_legal_move<Color>(ctx)) return { Move(), 0 };
                 counters.null_cutoffs++;
                 return { Move(), beta }; // eval after not moving
             }

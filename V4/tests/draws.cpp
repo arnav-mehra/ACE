@@ -79,4 +79,10 @@ int main() {
     check(engine.search(2).score == 0 && !engine.play("g5g7"), "75 moves is automatic");
     load("7k/6Q1/5K2/8/8/8/8/8 b - - 150 91");
     check(Mate::is_mate(engine.search(2).score), "Mate overrides automatic draw");
+
+    load("4b3/8/8/8/8/p2k4/P7/RK6 b - - 0 1");
+    auto save = engine.search(4);
+    check(save.move.to_string() == "d3d2" && save.score == 0, "Kd2 forces stalemate");
+    load("k1K4b/6p1/6p1/6p1/3N2P1/8/8/8 w - - 1 1");
+    check(engine.search(4).score == 0, "Null cutoff must respect a stalemate defense");
 }

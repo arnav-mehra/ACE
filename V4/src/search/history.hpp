@@ -17,29 +17,27 @@ struct KillerTable {
     U32 killers[MAX_DEPTH + 1][SLOTS] = {};
     U32 history[2][NUM_SQUARES][NUM_SQUARES] = {};
 
-    bool has_move(Move& m, U16 depth) {
-        if constexpr (!USE_KILLER_TABLE) return false;
-
-        U32 target = m.get_masked();
-        bool is_hit = false;
-        for (int i = 0; i < SLOTS; i++) {
-            is_hit |= (killers[depth][i] == target);
+    bool contains(Move& m, U16 depth) const {
+        const U32 target = m.get_masked();
+        for (auto slot : killers[depth]) {
+            if (slot == target) return true;
         }
-
-        hits += is_hit;
-        misses += !is_hit;
-        return is_hit;
+        return false;
     }
 
     bool has_quiet(Move& m, U16 depth) {
-        return has_move(m, depth);
+        if constexpr (!USE_KILLER_TABLE) return false;
+        const bool hit = contains(m, depth);
+        if (hit) ++hits;
+        else ++misses;
+        return hit;
     }
 
     void add_move(bool turn, Move& m, U16 depth) {
         if constexpr (!USE_KILLER_TABLE) return;
 
         if (m.get_capture() != Piece::NA) return;
-        if (has_move(m, depth)) return;
+        if (contains(m, depth)) return;
 
         history[turn][m.get_from()][m.get_to()] += depth * depth;
 

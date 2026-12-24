@@ -37,6 +37,14 @@ int main() {
     check(key("4k3/8/8/8/3Pp3/8/8/4K3 b - d3 0 1", {"e4d3"}) ==
           key("4k3/8/8/8/8/3p4/8/4K3 w - - 0 2"), "en passant capture");
 
+    Engine engine;
+    const auto original = engine.context().hash;
+    for (auto invalid : {"4k3/8/8/8/8/8/8/3K3R w K - 0 1",
+                         "r2k4/8/8/8/8/8/8/4K3 b q - 0 1",
+                         "4k3/8/8/8/8/8/8/4K3 w Q - 0 1",
+                         "4k2r/8/8/8/8/8/8/4K3 b kk - 0 1"}) {
+        check(!engine.set_position(invalid) && engine.context().hash == original, invalid);
+    }
     const auto castles = "r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1";
     check(key(castles) != key("r3k2r/8/8/8/8/8/8/R3K2R w Qkq - 0 1"), "rights");
     check(key(castles, {"e1g1"}) == key("r3k2r/8/8/8/8/8/8/R4RK1 b kq - 1 1"), "castle");

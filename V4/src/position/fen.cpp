@@ -94,6 +94,16 @@ Context Board::from_fen(std::string fen_str, bool& turn) {
         castling.find('q') != std::string::npos
     };
     Context ctx(*this, turn, rights);
+    // Each right requires the original king and a matching rook at home.
+    if ((castling != "-" && pop_count(ctx.rights) != castling.size()) ||
+        ((rights[0] || rights[1]) && get_board(White::KING_INITIAL_SQUARE) != Piece::WHITE_KING) ||
+        ((rights[2] || rights[3]) && get_board(Black::KING_INITIAL_SQUARE) != Piece::BLACK_KING) ||
+        (rights[0] && get_board(White::OO::ROOK_PRE) != Piece::WHITE_ROOK) ||
+        (rights[1] && get_board(White::OOO::ROOK_PRE) != Piece::WHITE_ROOK) ||
+        (rights[2] && get_board(Black::OO::ROOK_PRE) != Piece::BLACK_ROOK) ||
+        (rights[3] && get_board(Black::OOO::ROOK_PRE) != Piece::BLACK_ROOK)) {
+        throw std::invalid_argument("invalid castling rights");
+    }
     if (ep != "-") {
         const auto target = string_to_square_num(ep[0], ep[1]);
         const auto pawn = turn ? Piece::BLACK_PAWN : Piece::WHITE_PAWN;

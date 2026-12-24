@@ -31,7 +31,7 @@ struct Move {
     U64 get_to_bit();
 
     void set_metadata(Piece capture, bool reversible) {
-        data = (data & 0xffffU) | (U32(capture) << 16) | (U32(reversible) << 20);
+        data = (data & ~(0x1fU << 16)) | (U32(capture) << 16) | (U32(reversible) << 20);
     }
 
     void set_score(U32 score) {

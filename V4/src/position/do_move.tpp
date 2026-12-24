@@ -128,6 +128,8 @@ void Board::set_en_passant(Context& ctx, Square target) {
 
 template<class Color>
 Context Board::do_move(Move& m, Context& old_ctx) {
+    // Callers may construct a move directly, without going through gen_moves.
+    resolve_metadata<Color>(m);
     Flag   fg   = m.get_flag();
     Square from = m.get_from();
     Square to   = m.get_to();

@@ -66,4 +66,18 @@ int main() {
     check(key(castles, {"a1a8"}) == key("R3k2r/8/8/8/8/8/8/4K2R b Kk - 0 1"), "rook capture");
     check(key("startpos", {"g1f3", "b8c6", "b1c3", "g8f6"}) ==
           key("startpos", {"b1c3", "g8f6", "g1f3", "b8c6"}), "move order");
+
+    Board board;
+    bool white;
+    auto ctx = board.from_fen("startpos", white);
+    auto before = board;
+    for (auto move : {Move(52, 36, Flag::REGULAR), Move(62, 45, Flag::REGULAR)}) {
+        auto next = board.do_move<White>(move, ctx);
+        const auto notation = move.to_string();
+        check(next.hash == key("startpos", {notation.c_str()}), "hand-built move hash");
+        check(board.draw_history().get_rule_stats().second == (notation == "g1f3"),
+              "hand-built reversible move");
+        board.undo_move<White>(move);
+        check(board == before, "hand-built move restoration");
+    }
 }

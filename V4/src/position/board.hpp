@@ -118,6 +118,7 @@ private:
 
     // do_move.tpp
 
+    template<class Color> void resolve_metadata(Move&);
     template<class Color> void set_en_passant(Context&, Square target);
     template<class Color> void remove_piece(Context&, Square, Piece, Piece col_all);
     template<class Color> void remove_piece(Square, Piece, Piece col_all);

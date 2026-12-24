@@ -9,6 +9,7 @@
 #include "mapped_moves.hpp"
 
 #include <array>
+#include <type_traits>
 #include <string>
 
 class Board {
@@ -84,6 +85,7 @@ private:
 
     // do_move.tpp
 
+    template<class Color> void set_en_passant(Context&, Square target);
     template<class Color> void remove_piece(Context&, Square, Piece, Piece col_all);
     template<class Color> void remove_piece(Square, Piece, Piece col_all);
 

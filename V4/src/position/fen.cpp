@@ -3,26 +3,18 @@
 #include <stdexcept>
 
 Context::Context(Board& b, bool turn, bool castling_rights[4]) {
-    this->en_passant = 0;
-
     this->hash = turn * ZOBRIST::turn_rand;
 
-    U64 castling_state = (
-          (1ULL << White::OO::ROOK_PRE ) * (1 - castling_rights[0])
-        | (1ULL << White::OOO::ROOK_PRE) * (1 - castling_rights[1])
-        | (1ULL << Black::OO::ROOK_PRE ) * (1 - castling_rights[2])
-        | (1ULL << Black::OOO::ROOK_PRE) * (1 - castling_rights[3])
-    );
-    this->moved = castling_state;
-    this->hash ^= castling_state;
+    for (int i = 0; i < 4; ++i) {
+        if (castling_rights[i]) rights |= 1U << i;
+    }
+    hash ^= ZOBRIST::castling[rights];
 
     for (int i = 0; i < 64; i++) {
         Piece pc = b.get_board(i);
         this->hash ^= ZOBRIST::piece_rands[(int)pc][i];
     }
 }
-
-Context::Context() {}
 
 Context Board::from_fen(std::string fen_str, bool& turn) {
     std::istringstream input(fen_str == "startpos" ? INITIAL_FEN : fen_str);
@@ -92,12 +84,14 @@ Context Board::from_fen(std::string fen_str, bool& turn) {
     };
     Context ctx(*this, turn, rights);
     if (ep != "-") {
-        ctx.en_passant = string_to_square_num(ep[0], ep[1]);
+        const auto target = string_to_square_num(ep[0], ep[1]);
         const auto pawn = turn ? Piece::BLACK_PAWN : Piece::WHITE_PAWN;
-        if (get_board(ctx.en_passant) != Piece::NA ||
-            get_board(ctx.en_passant + (turn ? 8 : -8)) != pawn) {
+        if (get_board(target) != Piece::NA ||
+            get_board(target + (turn ? 8 : -8)) != pawn) {
             throw std::invalid_argument("missing en passant pawn");
         }
+        if (turn) set_en_passant<White>(ctx, target);
+        else set_en_passant<Black>(ctx, target);
     }
 
     history.reset(ctx.hash);

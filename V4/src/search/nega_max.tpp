@@ -52,7 +52,7 @@ MoveScore Search::nega_max(
 
             Context new_ctx = ctx;
             new_ctx.toggle_hash_turn();
-            new_ctx.en_passant = 0;
+            new_ctx.clear_en_passant();
             MoveScore null_best = (
                 turn ? nega_max<Black>(b, new_ctx, depth - NULL_DEPTH_REDUCTION, b1, b2, ply + 1)
                      : nega_max<White>(b, new_ctx, depth - NULL_DEPTH_REDUCTION, b1, b2, ply + 1)

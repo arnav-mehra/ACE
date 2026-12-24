@@ -129,11 +129,11 @@ template<class Color, class Castle>
 void Board::gen_castle(MoveList& moves, Context& ctx) {
     bool rook_exists = (this->get_bitboard(Color::ROOK) & (1ULL << Castle::ROOK_PRE)) != 0ULL;
 
-    U64 moved    = ctx.moved_castling_pieces<Castle>();
+    bool has_right = ctx.rights & Context::lost_rights[Castle::ROOK_PRE];
     U64 blockers = Castle::EMPTY_MASK & this->get_occ();
     U64 checks   = castling_checks<Color, Castle>();
 
-    bool can_castle = ((blockers | checks | moved) == 0ULL) & rook_exists;
+    bool can_castle = has_right && rook_exists && (blockers | checks) == 0ULL;
     moves.add_castle<Castle>(can_castle);
 }
 

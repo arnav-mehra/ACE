@@ -9,6 +9,8 @@
 namespace ZOBRIST {
     inline U64 piece_rands[16][64];
     inline U64 turn_rand;
+    inline U64 castling[16];
+    inline U64 ep_file[8];
 
     inline U64 get_rand() {
         U64 x = 0;
@@ -21,6 +23,8 @@ namespace ZOBRIST {
 
     inline void init() {
         turn_rand = get_rand();
+        for (auto& key : castling) key = get_rand();
+        for (auto& key : ep_file) key = get_rand();
         for (int i = 0; i < 12; i++) {
             for (int j = 0; j < 64; j++) {
                 piece_rands[i][j] = get_rand();

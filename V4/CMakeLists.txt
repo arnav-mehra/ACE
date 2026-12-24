@@ -31,4 +31,8 @@ if(BUILD_TESTING)
     target_link_libraries(tactics_test PRIVATE my_chess)
     add_test(NAME tactics COMMAND tactics_test)
     set_tests_properties(tactics PROPERTIES TIMEOUT 15)
+
+    add_executable(position_hash_test tests/position_hash.cpp)
+    target_link_libraries(position_hash_test PRIVATE my_chess)
+    add_test(NAME position_hash COMMAND position_hash_test)
 endif()

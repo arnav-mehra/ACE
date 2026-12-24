@@ -53,7 +53,10 @@ void inline Board::do_regular(Context& ctx, Piece pc, Piece capt, Square from, S
     this->bitboards[(int)Color::OPP_ALL] &= ~to_bit;
 
     this->move_piece<Color>(ctx, pc, from, to);
-    ctx.set_en_passant<Color>(pc, from, to);
+    if (pc == Piece(Color::PAWN) && from + 2 * Color::FORWARD == to) {
+        using Opponent = std::conditional_t<std::is_same_v<Color, White>, Black, White>;
+        set_en_passant<Opponent>(ctx, from + Color::FORWARD);
+    }
 }
 
 template<class Color, class Castle>
@@ -104,6 +107,25 @@ void inline Board::do_en_passant(Context& ctx, Square from, Square to) {
     this->move_piece<Color>(ctx, (Piece)Color::PAWN, from, to);
 }
 
+// Only a legal en passant capture distinguishes positions for repetition.
+template<class Color>
+void Board::set_en_passant(Context& ctx, Square target) {
+    using Opponent = std::conditional_t<std::is_same_v<Color, White>, Black, White>;
+    U64 pawns = Opponent::PAWN_ATTACKS[target] & get_bitboard(Color::PAWN);
+    while (pawns) {
+        const auto from = pop_lsb(pawns);
+        Context trial = ctx;
+        do_en_passant<Color>(trial, from, target);
+        const bool legal = !get_checks<Color>();
+        undo_en_passant<Color>(from, target);
+        if (legal) {
+            ctx.en_passant = target;
+            ctx.hash ^= ZOBRIST::ep_file[target % 8];
+            return;
+        }
+    }
+}
+
 template<class Color>
 Context Board::do_move(Move& m, Context& old_ctx) {
     Flag   fg   = m.get_flag();
@@ -113,9 +135,9 @@ Context Board::do_move(Move& m, Context& old_ctx) {
     Piece  capt = m.get_capture();
 
     Context ctx = old_ctx;
-    ctx.en_passant = 0;
+    ctx.clear_en_passant();
     ctx.toggle_hash_turn();
-    ctx.toggle_castling_rights(from);
+    ctx.update_castling_rights(from, to);
 
     if (fg == Flag::REGULAR) {
         this->do_regular<Color>(ctx, pc, capt, from, to);

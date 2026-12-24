@@ -7,7 +7,7 @@
 
 class DrawHistory {
     struct Entry {
-        U32 hash;
+        U64 hash;
         std::size_t last_irreversible;
     };
 
@@ -16,13 +16,13 @@ class DrawHistory {
 public:
     void reset(U64 hash) {
         history.clear();
-        history.push_back({U32(hash), 0});
+        history.push_back({hash, 0});
     }
 
     void push_position(Move& move, U64 hash) {
         const auto last = move.get_reversable()
             ? history.back().last_irreversible : history.size();
-        history.push_back({U32(hash), last});
+        history.push_back({hash, last});
     }
 
     void pop_position() {

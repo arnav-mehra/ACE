@@ -14,7 +14,8 @@ MoveScore Search::nega_max(
         return { Move(), 0 };
     }
 
-    if (b.draw_history().is_draw()) {
+    if (depth > 0 && b.draw_history().is_draw()) {
+        if (b.get_checks<Color>() && !b.has_legal_move<Color>(ctx)) return { Move(), -SCORE_INF };
         return { Move(), 0 };
     }
 
@@ -130,7 +131,8 @@ MoveScore Search::nega_scout(
     I16 og_alpha = alpha;
     I16 og_beta = beta;
 
-    if (b.draw_history().is_draw()) {
+    if (depth > 0 && b.draw_history().is_draw()) {
+        if (b.get_checks<Color>() && !b.has_legal_move<Color>(ctx)) return { Move(), -SCORE_INF };
         return { Move(), 0 };
     }
 

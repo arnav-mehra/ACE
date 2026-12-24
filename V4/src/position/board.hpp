@@ -59,6 +59,7 @@ public:
 
     // movegen.tpp
 
+    template<class Color> bool has_legal_move(Context&);
     template<class Color, GenType> void gen_moves(MoveList&, Context&);
 
     // do_move.tpp && undo_move.tpp

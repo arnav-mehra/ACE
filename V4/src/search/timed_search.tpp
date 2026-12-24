@@ -28,7 +28,7 @@ MoveScore Search::run(
     // iterative deepening.
 
     constexpr I16 INIT_ASPIRATION = 300;
-    I16 aspiration = INIT_ASPIRATION;
+    bool full_window = false;
 
     for (int d = 2; d <= depth;) {
         if (best.score == SCORE_INF || best.score == -SCORE_INF) break;
@@ -39,7 +39,11 @@ MoveScore Search::run(
         std::chrono::duration<double> used_time = curr_time - start_time;
         if (used_time.count() >= target_time * 0.67) break;
 
-        // Create async thread
+        // A newly discovered mate can be far outside the previous score.
+        // Retry once with the full range, keeping the last completed result.
+        const int margin = d == 2 ? INIT_ASPIRATION : INIT_ASPIRATION / d;
+        const int alpha = full_window ? -SCORE_INF : std::max(-SCORE_INF, best.score - margin);
+        const int beta = full_window ? SCORE_INF : std::min(SCORE_INF, best.score + margin);
 
         stop_search = false;
         std::future<MoveScore> fut = std::async(
@@ -49,8 +53,8 @@ MoveScore Search::run(
             std::ref(b),
             std::ref(ctx),
             d,
-            best.score - aspiration,
-            best.score + aspiration
+            alpha,
+            beta
         );
         std::future_status status = fut.wait_until(end_time);
 
@@ -65,19 +69,13 @@ MoveScore Search::run(
             case std::future_status::ready: {
                 MoveScore new_best = fut.get();
 
-                bool aspiration_failed = (
-                    new_best.score <= best.score - aspiration
-                    || new_best.score >= best.score + aspiration
-                );
-
-                if (aspiration_failed) {
-                    best = new_best;
-                    aspiration *= 8;
+                if (!full_window && (new_best.score <= alpha || new_best.score >= beta)) {
+                    full_window = true;
                     continue;
                 }
 
-                d++;
-                aspiration = INIT_ASPIRATION / d;
+                ++d;
+                full_window = false;
                 best = new_best;
             }
         }

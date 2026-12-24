@@ -8,13 +8,19 @@ I16 Search::quiesce(
     constexpr bool turn = std::is_same<Color, White>::value;
     counters.quiesce_nodes++;
 
-    if (stop_search || b.draw_history().is_draw()) return 0;
+    if (stop_search) return 0;
+
+    const bool in_check = b.get_checks<Color>() != 0;
+    const bool draw = b.draw_history().is_draw();
+    bool found_evasion = false;
 
     MoveList ml;
-    if (b.get_checks<Color>()) {
+    if (in_check) {
         // A king move or interposition can be the only way out of check.
         MoveOrdering::generate<Color, GenType::PSEUDOS>(killers, b, ml, ctx);
     } else {
+        // Stalemate is a draw even if the static score would cut off.
+        if (draw || !b.has_legal_move<Color>(ctx)) return 0;
         const I16 eval = (turn ? 1 : -1) * (Evaluate::pestos(b) + 10);
         if (eval >= beta) return beta;
         alpha = std::max(alpha, eval);
@@ -32,6 +38,12 @@ I16 Search::quiesce(
             continue;
         }
 
+        found_evasion = true;
+        if (draw) {
+            b.undo_move<Color>(move);
+            return 0;
+        }
+
         // evaluate after move
         I16 local_eval = turn ? -quiesce<Black>(b, new_ctx, -beta, -alpha)
                               : -quiesce<White>(b, new_ctx, -beta, -alpha);
@@ -44,5 +56,6 @@ I16 Search::quiesce(
         alpha = std::max(alpha, local_eval);
     }
 
+    if (in_check && !found_evasion) return -SCORE_INF;
     return alpha;
 }

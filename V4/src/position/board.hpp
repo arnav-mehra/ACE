@@ -47,9 +47,8 @@ public:
         return this->bitboards[(int)pc];
     }
 
-    U64 get_occ() {
-        return this->get_bitboard(Piece::BLACK_ALL)
-             | this->get_bitboard(Piece::WHITE_ALL);
+    U64 get_occ() const {
+        return bitboards[Black::ALL] | bitboards[White::ALL];
     }
 
     U64 get_unocc() {

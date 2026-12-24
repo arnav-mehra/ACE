@@ -1,6 +1,5 @@
 #include "search.hpp"
 
-#include "eval/evaluate.hpp"
 #include "order.hpp"
 
 #include <algorithm>
@@ -9,21 +8,24 @@
 
 namespace {
 constexpr int SCORE_INF = std::numeric_limits<I16>::max();
-constexpr U16 NULL_DEPTH_REDUCTION = 3;
 }
 
-double SearchLimits::clock_budget(double remaining, double increment, int moves_to_go) {
-    // The increment only arrives after we play. Leave a small margin for the GUI.
-    remaining = std::max(0.0, remaining);
-    const double reserve = std::min(0.1, remaining * 0.05);
-    const double target = remaining / std::max(1, moves_to_go) + 0.8 * std::max(0.0, increment);
-    return std::min(target, remaining - reserve);
+Search::Search(const Parameters& settings)
+    : params(settings), evaluation(params), tt(params.tt, params.tt_bits) {
+    params.validate();
 }
+
+Search::Search(bool use_tt, SearchMode mode) : Search([&] {
+    Parameters p;
+    p.tt = use_tt;
+    p.pvs = mode == SearchMode::PVS;
+    return p;
+}()) {}
 
 bool Search::should_stop() {
     // Avoid reading the clock on every node, including quiescence nodes.
-    if (visited >= node_limit ||
-        ((visited & 255) == 0 && (cancellation.stop_requested() || Clock::now() >= deadline))) {
+    const bool poll = (visited & ((1U << params.poll_bits) - 1)) == 0;
+    if (visited >= node_limit || (poll && (cancellation.stop_requested() || Clock::now() >= deadline))) {
         stop_search = true;
     }
     if (!stop_search) ++visited;

@@ -30,9 +30,9 @@ int main() {
     const auto e1 = string_to_square_num('e', '1');
     const auto h1 = string_to_square_num('h', '1');
     const int king = int(Piece::WHITE_KING);
-    int ending = PeSTOs::eg_table[king][e1] - PeSTOs::eg_table[king][h1];
+    int ending = PeSTOs::defaults().eg[king][e1] - PeSTOs::defaults().eg[king][h1];
     for (char file = 'a'; file <= 'h'; ++file) {
-        ending += PeSTOs::eg_table[int(Piece::WHITE_PAWN)][string_to_square_num(file, '2')];
+        ending += PeSTOs::defaults().eg[int(Piece::WHITE_PAWN)][string_to_square_num(file, '2')];
     }
     check_pair("7k/8/8/8/8/8/PPPPPPPP/4K3 w - - 0 1",
                "4k3/pppppppp/8/8/8/8/8/7K b - - 0 1", ending);
@@ -41,8 +41,8 @@ int main() {
     // both the phase and the entire score.
     const auto b2 = string_to_square_num('b', '2');
     auto tapered = [b2](Piece piece, int phase) {
-        return (PeSTOs::mg_table[int(piece)][b2] * phase +
-                PeSTOs::eg_table[int(piece)][b2] * (24 - phase)) / 24;
+        return (PeSTOs::defaults().mg[int(piece)][b2] * phase +
+                PeSTOs::defaults().eg[int(piece)][b2] * (24 - phase)) / 24;
     };
     check_pair("4k3/8/8/8/8/8/1N6/4K3 w - - 0 1", "4k3/1n6/8/8/8/8/8/4K3 b - - 0 1",
                tapered(Piece::WHITE_KNIGHT, 1));

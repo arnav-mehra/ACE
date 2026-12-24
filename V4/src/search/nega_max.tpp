@@ -47,9 +47,10 @@ MoveScore Search::nega_max(
 
     // Null-Move Heuristic
 
-    if (!mate_search && depth >= NULL_DEPTH_REDUCTION && !Mate::is_mate(beta)) {
+    if (params.null_move && !mate_search && depth >= params.null_min_depth &&
+        (params.null_nested || !in_null_search) && !Mate::is_mate(beta)) {
         U64 no_checks = b.get_checks<Color>() == 0ULL;
-        I16 static_eval = (turn ? 1 : -1) * Evaluate::pestos(b);
+        I16 static_eval = (turn ? 1 : -1) * evaluate(b);
 
         bool has_piece_req = (
             b.get_bitboard(Color::ALL) != (
@@ -57,10 +58,10 @@ MoveScore Search::nega_max(
                 | b.get_bitboard(Color::KING)
             )
         );
-        bool has_static_req = static_eval > beta;
+        bool has_static_req = static_eval > beta + params.null_margin;
 
         if (has_piece_req & no_checks & has_static_req) {
-            int bound = (int)beta - (in_null_search ? 20 : 0);
+            int bound = (int)beta - (in_null_search ? params.null_nested_offset : 0);
             I16 b1 = (I16)std::clamp(-bound, -SCORE_INF, SCORE_INF);
             I16 b2 = (I16)std::clamp(1 - bound, -SCORE_INF, SCORE_INF);
 
@@ -70,8 +71,8 @@ MoveScore Search::nega_max(
 
             Context new_ctx = b.do_null_move(ctx);
             MoveScore null_best = (
-                turn ? nega_max<Black>(b, new_ctx, depth - NULL_DEPTH_REDUCTION, b1, b2, ply + 1)
-                     : nega_max<White>(b, new_ctx, depth - NULL_DEPTH_REDUCTION, b1, b2, ply + 1)
+                turn ? nega_max<Black>(b, new_ctx, depth - params.null_reduction, b1, b2, ply + 1)
+                     : nega_max<White>(b, new_ctx, depth - params.null_reduction, b1, b2, ply + 1)
             );
             null_best.score *= -1;
 
@@ -91,7 +92,7 @@ MoveScore Search::nega_max(
     // Tests Moves.
 
     MoveList ml;
-    MoveOrdering::generate<Color, GenType::PSEUDOS>(killers, b, ml, ctx, priority_move, depth);
+    MoveOrdering::generate<Color, GenType::PSEUDOS>(params, killers, b, ml, ctx, priority_move, depth);
 
     MoveScore best = { Move(), -SCORE_INF };
     I16 legal_move_count = 0;
@@ -119,7 +120,8 @@ MoveScore Search::nega_max(
 
         // Search the first legal move with the full window. Later moves
         // only need to prove they beat the current alpha before a re-search.
-        const bool scout = mode == SearchMode::PVS && legal_move_count > 1 && alpha + 1 < beta;
+        const bool scout = params.pvs && depth >= params.pvs_min_depth &&
+                           legal_move_count > params.full_window_moves && alpha + 1 < beta;
         I16 score = search_move(scout ? alpha + 1 : beta);
         if (scout && score > alpha && score < beta && !stop_search) {
             ++counters.pvs_researches;
@@ -137,7 +139,7 @@ MoveScore Search::nega_max(
         }
         alpha = std::max(alpha, best.score);
         if (alpha >= beta) {
-            killers.add_move(turn, move, depth);
+            killers.add_move(turn, move, depth, params);
             break;
         }
     }

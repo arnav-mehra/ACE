@@ -69,9 +69,9 @@ int main() {
     KillerTable killers;
     Move quiet(62, 45, Flag::REGULAR);
     quiet.set_metadata(Piece::NA, true);
-    if (killers.has_quiet(quiet, 3)) return 1;
-    killers.add_move(true, quiet, 3);
-    killers.add_move(true, quiet, 3);
+    if (killers.has_quiet(quiet, 3, first.parameters())) return 1;
+    killers.add_move(true, quiet, 3, first.parameters());
+    killers.add_move(true, quiet, 3, first.parameters());
     if (killers.hits != 0 || killers.misses != 1) return 1;
-    if (!killers.has_quiet(quiet, 3) || killers.hits != 1) return 1;
+    if (!killers.has_quiet(quiet, 3, first.parameters()) || killers.hits != 1) return 1;
 }

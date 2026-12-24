@@ -30,8 +30,8 @@ void report_best_move(Move best_move) {
 }
 } // namespace
 
-void uci::run() {
-    Engine engine;
+void uci::run(const Parameters& params) {
+    Engine engine(params);
     std::jthread worker;
 
     std::string line;
@@ -87,7 +87,7 @@ void uci::run() {
             } else if (pos != "startpos" || (ss >> token && token != "moves")) {
                 pos.clear();
             }
-            Engine next;
+            Engine next(params);
             if (!next.set_position(pos)) {
                 std::cout << "info string invalid position\n";
                 continue;
@@ -107,7 +107,7 @@ void uci::run() {
         if (s.compare("go") == 0) {
 
             I64 wtime = -1, winc = 0, btime = -1, binc = 0;
-            int movestogo = 20;
+            int movestogo = params.moves_to_go;
             int depth = MAX_DEPTH;
             int mate = 0;
             I64 movetime = -1;
@@ -152,7 +152,7 @@ void uci::run() {
             if (!is_infinite) {
                 if (movetime >= 0) limits.seconds = movetime / 1000.0;
                 else if (time >= 0) {
-                    limits.seconds = SearchLimits::clock_budget(time / 1000.0, increment / 1000.0, movestogo);
+                    limits.seconds = params.budget(time / 1000.0, increment / 1000.0, movestogo);
                 }
             }
             worker = std::jthread([&engine, limits, is_infinite](std::stop_token stop) mutable {

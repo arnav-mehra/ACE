@@ -26,14 +26,14 @@ I16 Search::quiesce(
     MoveList ml;
     if (in_check) {
         // A king move or interposition can be the only way out of check.
-        MoveOrdering::generate<Color, GenType::PSEUDOS>(killers, b, ml, ctx);
+        MoveOrdering::generate<Color, GenType::PSEUDOS>(params, killers, b, ml, ctx);
     } else {
         // Stalemate is a draw even if the static score would cut off.
         if (draw || !b.has_legal_move<Color>(ctx)) return 0;
-        const I16 eval = (turn ? 1 : -1) * Evaluate::pestos(b);
+        const I16 eval = (turn ? 1 : -1) * evaluate(b);
         if (eval >= beta) return beta;
         alpha = std::max(alpha, eval);
-        MoveOrdering::generate<Color, GenType::TACTICAL>(killers, b, ml, ctx);
+        MoveOrdering::generate<Color, GenType::TACTICAL>(params, killers, b, ml, ctx);
     }
 
     for (int i = 0; i < ml.size(); i++) {

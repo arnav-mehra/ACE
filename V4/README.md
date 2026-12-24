@@ -35,3 +35,38 @@ position startpos moves e2e4
 go depth 4
 quit
 ```
+
+## Engine profiles
+
+Run `build/mychess --list-params` for the current default values and inclusive
+bounds as CSV. Start the UCI engine with `build/mychess --params profile.cfg`.
+Without a profile the original defaults apply, including null-move pruning.
+Each line overrides one integer. Blank lines and # comments are allowed.
+Unknown names, duplicates, invalid numbers and unsafe combinations fail at startup.
+
+```ini
+# Example experiment
+null_move=1
+null_min_depth=4
+null_reduction=3
+aspiration=150
+```
+
+- Switches take 0 or 1. The null reduction includes the pass and cannot exceed
+  the minimum depth. The original check, mate and stalemate guards stay active.
+- An aspiration value of 0 uses full windows. Otherwise depth 2 uses the
+  configured half-width. Later depths divide it by depth when decay is on,
+  subject to the floor. All widths and evaluation weights are in centipawns.
+- Killer ordering and history rewards have separate switches. The recent
+  move slots still suppress duplicate history rewards when ordering is off.
+  The quiet cap also shifts the capture base. Ordering scores use separate units.
+- TT buckets and the clock polling interval are powers of two specified by
+  `tt_bits` and `poll_bits`. Each TT bucket holds two entries. The default
+  16 bits allocate about 3 MiB on first use. Clock reserves are capped by
+  both `reserve_percent` and `reserve_ms`.
+- `mg_knight` is a middlegame material value. `eg_knight_c3` is an endgame
+  square bonus from White's perspective. Black mirrors the rank. Each
+  engine builds its own signed lookup tables from its profile.
+
+C++ callers can construct `Engine` with a `Parameters` value or the result of
+`Parameters::load(path)`. The engine keeps a validated copy across position loads.

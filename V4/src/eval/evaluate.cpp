@@ -3,8 +3,7 @@
 
 namespace Evaluate {
     void init() {
-        static const bool initialized = [] { PeSTOs::init(); return true; }();
-        (void)initialized;
+        (void)PeSTOs::defaults();
     }
 
     I16 piece_val(Board& b) {
@@ -21,6 +20,6 @@ namespace Evaluate {
     }
 
     I16 pestos(Board& b) {
-        return PeSTOs::eval(b);
+        return PeSTOs::defaults().eval(b);
     }
 }

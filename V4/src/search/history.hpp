@@ -1,63 +1,53 @@
 #pragma once
 
 #include "core/move.hpp"
-
+#include "parameters.hpp"
+#include <algorithm>
 #include <array>
 
-// Move DS: [-----SC-----|CAPT|FLAG|-FROM-|--TO--]
-
-constexpr bool USE_KILLER_TABLE = true;
-
 struct KillerTable {
-    static constexpr size_t SLOTS = 2;
-
+    static constexpr int max_slots = 4;
     U64 hits = 0;
     U64 misses = 0;
 
-    U32 killers[MAX_DEPTH + 1][SLOTS] = {};
+    std::array<std::array<U32, max_slots>, MAX_DEPTH + 1> killers{};
     U32 history[2][NUM_SQUARES][NUM_SQUARES] = {};
 
-    bool contains(Move& m, U16 depth) const {
+    bool contains(Move& m, U16 depth, int slots) const {
         const U32 target = m.get_masked();
-        for (auto slot : killers[depth]) {
-            if (slot == target) return true;
-        }
+        for (int i = 0; i < slots; ++i)
+            if (killers[depth][i] == target) return true;
         return false;
     }
 
-    bool has_quiet(Move& m, U16 depth) {
-        if constexpr (!USE_KILLER_TABLE) return false;
-        const bool hit = contains(m, depth);
+    bool has_quiet(Move& m, U16 depth, const Parameters& p) {
+        if (!p.killers) return false;
+        const bool hit = contains(m, depth, p.killer_slots);
         if (hit) ++hits;
         else ++misses;
         return hit;
     }
 
-    void add_move(bool turn, Move& m, U16 depth) {
-        if constexpr (!USE_KILLER_TABLE) return;
-
+    void add_move(bool turn, Move& m, U16 depth, const Parameters& p) {
         if (m.get_capture() != Piece::NA) return;
-        if (contains(m, depth)) return;
-
-        history[turn][m.get_from()][m.get_to()] += depth * depth;
-
-        for (int i = SLOTS - 1; i >= 1; i--) {
-            killers[depth][i] = killers[depth][i - 1];
+        // Keep duplicate suppression independent of the killer ordering switch.
+        if (contains(m, depth, p.killer_slots)) return;
+        if (p.history) {
+            U32 bonus = depth;
+            if (p.history_power >= 2) bonus *= depth;
+            if (p.history_power >= 3) bonus *= depth;
+            auto& value = history[turn][m.get_from()][m.get_to()];
+            value = std::min(value + bonus, U32(p.quiet_cap));
         }
+        for (int i = p.killer_slots - 1; i >= 1; --i)
+            killers[depth][i] = killers[depth][i - 1];
         killers[depth][0] = m.get_masked();
     }
 
     void clear_cells() {
-        for (auto& slots : killers) {
-            slots[0] = 0U;
-            slots[1] = 0U;
-        }
-        for (auto& x : history) {
-            for (auto& y : x) {
-                for (auto& z : y) {
-                    z = 0U;
-                }
-            }
-        }
+        killers = {};
+        for (auto& color : history)
+            for (auto& row : color)
+                for (auto& value : row) value = 0;
     }
 };

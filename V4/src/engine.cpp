@@ -4,7 +4,7 @@
 #include <stdexcept>
 #include <utility>
 
-Engine::Engine() {
+Engine::Engine(const Parameters& settings) : searcher(settings) {
     init();
     set_position("startpos");
 }
@@ -52,7 +52,7 @@ bool Engine::play(std::string_view notation) {
 }
 
 MoveScore Engine::search(U16 depth, double time_left, double increment, const SearchReport& report) {
-    return search({depth, SearchLimits::clock_budget(time_left, increment)}, report);
+    return search({depth, parameters().budget(time_left, increment)}, report);
 }
 
 MoveScore Engine::search(SearchLimits limits, const SearchReport& report) {

@@ -8,7 +8,7 @@ add_library(position src/position/board.cpp src/position/fen.cpp)
 target_compile_features(position PUBLIC cxx_std_20)
 target_include_directories(position PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 
-add_library(my_chess src/engine.cpp src/eval/evaluate.cpp src/search/search.cpp)
+add_library(my_chess src/parameters.cpp src/engine.cpp src/eval/evaluate.cpp src/search/search.cpp)
 target_link_libraries(my_chess PUBLIC position Threads::Threads)
 
 add_executable(mychess src/main.cpp src/uci/uci.cpp)
@@ -36,6 +36,10 @@ if(BUILD_TESTING)
     add_executable(draws_test tests/draws.cpp)
     target_link_libraries(draws_test PRIVATE my_chess)
     add_test(NAME draws COMMAND draws_test)
+
+    add_executable(parameters_test tests/parameters.cpp)
+    target_link_libraries(parameters_test PRIVATE my_chess)
+    add_test(NAME parameters COMMAND parameters_test)
 
     add_executable(evaluation_test tests/evaluation.cpp)
     target_link_libraries(evaluation_test PRIVATE my_chess)

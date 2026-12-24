@@ -1,5 +1,7 @@
 #pragma once
 
+struct Parameters;
+
 namespace uci {
-    void run();
+    void run(const Parameters& params);
 }

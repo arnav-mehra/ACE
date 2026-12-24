@@ -1,6 +1,7 @@
 #pragma once
 
 #include "position/board.hpp"
+#include "eval/pesto.hpp"
 #include "history.hpp"
 #include "tt.hpp"
 #include "score.hpp"
@@ -26,7 +27,10 @@ struct SearchLimits {
     bool mate_search = false;
     std::optional<std::vector<std::string>> root_moves;
 
-    static double clock_budget(double remaining, double increment, int moves_to_go = 20);
+    static double clock_budget(double remaining, double increment, int moves = 0) {
+        static const Parameters defaults;
+        return defaults.budget(remaining, increment, moves);
+    }
 };
 
 struct SearchStats {
@@ -45,8 +49,10 @@ struct SearchStats {
 
 class Search {
 public:
-    explicit Search(bool use_tt = true, SearchMode mode = SearchMode::PVS)
-        : tt(use_tt), mode(mode) {}
+    explicit Search(const Parameters& settings = {});
+    explicit Search(bool use_tt, SearchMode mode = SearchMode::PVS);
+    const Parameters& parameters() const { return params; }
+    I16 evaluate(const Board& board) const { return evaluation.eval(board); }
 
     void clear_tables();
     SearchStats stats() const;
@@ -55,16 +61,17 @@ public:
     MoveScore run(Board& board, Context& ctx, U16 depth,
                   double time_left = 900.0, double increment = 0.0,
                   const SearchReport& report = {}) {
-        return run<Color>(board, ctx, {depth, SearchLimits::clock_budget(time_left, increment)}, report);
+        return run<Color>(board, ctx, {depth, params.budget(time_left, increment)}, report);
     }
 
     template<class Color>
     MoveScore run(Board&, Context&, SearchLimits, const SearchReport& report = {});
 
 private:
+    Parameters params;
+    PeSTOs::Tables evaluation;
     KillerTable killers;
     TranspositionTable tt;
-    SearchMode mode;
     SearchStats counters;
     bool in_null_search = false;
     bool mate_search = false;

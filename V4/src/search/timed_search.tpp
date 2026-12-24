@@ -53,17 +53,19 @@ MoveScore Search::run(
         if (Mate::is_mate(best.score) && Mate::plies(best.score) < d) break;
         if (interrupted()) break;
 
-        constexpr int INIT_ASPIRATION = 300;
-        const int margin = d == 2 ? INIT_ASPIRATION : INIT_ASPIRATION / d;
-        const int alpha = d == 1 ? -SCORE_INF : std::max(-SCORE_INF, best.score - margin);
-        const int beta = d == 1 ? SCORE_INF : std::min(SCORE_INF, best.score + margin);
-        auto result = nega_max<Color>(b, ctx, d, alpha, beta, 0, best.move);
+        const int divisor = params.aspiration_decay && d > 2 ? d : 1;
+        const int margin = std::max(params.aspiration_floor, params.aspiration / divisor);
+        const bool full = d == 1 || !params.aspiration;
+        const int alpha = full ? -SCORE_INF : std::max(-SCORE_INF, best.score - margin);
+        const int beta = full ? SCORE_INF : std::min(SCORE_INF, best.score + margin);
+        const Move priority = params.previous_best ? best.move : Move{};
+        auto result = nega_max<Color>(b, ctx, d, alpha, beta, 0, priority);
         if (stop_search) break;
 
         // Keep the last completed result until a retry finishes in bounds.
         if (d > 1 && (result.score <= alpha || result.score >= beta)) {
             if (interrupted()) break;
-            result = nega_max<Color>(b, ctx, d, -SCORE_INF, SCORE_INF, 0, best.move);
+            result = nega_max<Color>(b, ctx, d, -SCORE_INF, SCORE_INF, 0, priority);
             if (stop_search) break;
         }
         best = result;

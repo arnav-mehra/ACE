@@ -21,6 +21,15 @@ public:
     Board() {}
     const DrawHistory& draw_history() const { return history; }
 
+    Context do_null_move(Context ctx) {
+        ctx.toggle_hash_turn();
+        ctx.clear_en_passant();
+        history.push_null(ctx.hash);
+        return ctx;
+    }
+
+    void undo_null_move() { history.pop_position(); }
+
     // getters + setters
 
     template<typename Sq>

@@ -68,15 +68,14 @@ MoveScore Search::nega_max(
             in_null_search = true;
             counters.null_searches++;
 
-            Context new_ctx = ctx;
-            new_ctx.toggle_hash_turn();
-            new_ctx.clear_en_passant();
+            Context new_ctx = b.do_null_move(ctx);
             MoveScore null_best = (
                 turn ? nega_max<Black>(b, new_ctx, depth - NULL_DEPTH_REDUCTION, b1, b2, ply + 1)
                      : nega_max<White>(b, new_ctx, depth - NULL_DEPTH_REDUCTION, b1, b2, ply + 1)
             );
             null_best.score *= -1;
 
+            b.undo_null_move();
             in_null_search = was_in_null_search;
             if (stop_search) return { Move(), 0 };
 

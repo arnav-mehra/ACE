@@ -34,6 +34,11 @@ public:
         history.push_back({hash, last});
     }
 
+    // No sequence spanning a synthetic pass is a legal repetition.
+    void push_null(U64 hash) {
+        history.push_back({hash, history.size()});
+    }
+
     void pop_position() {
         history.pop_back();
     }

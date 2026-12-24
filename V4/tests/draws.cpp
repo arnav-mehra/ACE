@@ -85,4 +85,24 @@ int main() {
     check(save.move.to_string() == "d3d2" && save.score == 0, "Kd2 forces stalemate");
     load("k1K4b/6p1/6p1/6p1/3N2P1/8/8/8 w - - 1 1");
     check(engine.search(4).score == 0, "Null cutoff must respect a stalemate defense");
+
+    load("5r1k/8/8/8/8/8/8/K7 b - - 0 31");
+    for (auto m : {"h8g8","a1a2","g8h8","a2a1","h8g8","a1a2","g8h8","a2b2"}) {
+        check(engine.play(m), m);
+    }
+    Board board = engine.board();
+    const auto before = board.draw_history().get_rule_stats();
+    auto ctx = board.do_null_move(engine.context());
+    MoveList moves;
+    board.gen_moves<White, GenType::PSEUDOS>(moves, ctx);
+    bool found = false;
+    for (int i = 0; i < moves.size(); ++i) {
+        if (moves[i].to_string() != "b2a1") continue;
+        board.do_move<White>(moves[i], ctx);
+        check(board.draw_history().get_rule_stats() == std::pair{1, 1}, "False repetition after pass");
+        board.undo_move<White>(moves[i]);
+        found = true;
+    }
+    board.undo_null_move();
+    check(found && board.draw_history().get_rule_stats() == before, "Null history restoration");
 }

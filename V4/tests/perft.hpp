@@ -1,9 +1,9 @@
 #pragma once
 
-#include "../board/impl/index.hpp"
-#include "../move/impl/index.hpp"
-#include "../board/Context.hpp"
-#include "../util/conversion.hpp"
+#include "position/position.hpp"
+#include "core/moves.hpp"
+#include "position/context.hpp"
+#include "core/conversion.hpp"
 #include <unordered_map>
 #include <fstream>
 #include <string>

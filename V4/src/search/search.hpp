@@ -61,6 +61,7 @@ public:
 
     void clear_tables();
     SearchStats stats() const;
+    U64 nodes_searched() const { return visited; }
 
     template<class Color>
     MoveScore run(Board& board, Context& ctx, U16 depth,

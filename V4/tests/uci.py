@@ -105,8 +105,17 @@ class UciTest(unittest.TestCase):
     def test_node_limit(self):
         self.send("go depth 5 nodes 60")
         lines = self.until("bestmove ")
-        self.assertEqual([line.split()[2] for line in lines[:-1]], ["1"])
+        self.assertEqual([line.split()[2] for line in lines[:-2]], ["1"])
+        self.assertEqual(lines[-2], "info nodes 60")
         self.assertEqual(lines[-1].split()[1], lines[0].split()[-1])
+
+    def test_node_count_restarts_and_includes_quiescence(self):
+        self.send("go nodes 1")
+        self.assertEqual(self.until("bestmove ")[-2], "info nodes 1")
+        self.send("go depth 1 nodes 50000")
+        nodes = int(self.until("bestmove ")[-2].split()[2])
+        self.assertGreater(nodes, 21)
+        self.assertLess(nodes, 50000)
 
     def test_fixed_time(self):
         self.send("position startpos")

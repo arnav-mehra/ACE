@@ -22,6 +22,7 @@ public:
     const Board& board() const { return position; }
     const Context& context() const { return ctx; }
     SearchStats stats() const { return searcher.stats(); }
+    U64 nodes_searched() const { return searcher.nodes_searched(); }
 
 private:
     Board position;

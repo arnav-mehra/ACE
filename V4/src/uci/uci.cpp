@@ -165,6 +165,11 @@ void uci::run(const Parameters& params) {
                     std::condition_variable_any done;
                     done.wait(lock, stop, [] { return false; });
                 }
+                // Include the interrupted iteration when verifying a node budget.
+                if (limits.nodes != std::numeric_limits<U64>::max()) {
+                    std::lock_guard guard(output);
+                    std::cout << "info nodes " << engine.nodes_searched() << std::endl;
+                }
                 report_best_move(best.move);
             });
             continue;

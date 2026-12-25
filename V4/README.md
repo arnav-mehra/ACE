@@ -73,16 +73,17 @@ C++ callers can construct `Engine` with a `Parameters` value or the result of
 
 ## Neural evaluator
 
-PeSTO remains the default after winning both [paired matches](bench/neural/README.md).
+PeSTO remains the default. See the [V4 self-play experiment](bench/selfplay/README.md).
 To use the experimental V2 network, run
 `build/mychess --params tuning/neural.cfg` or add `neural_eval=1` to
 a profile. This switches static probes, quiescence and the null-move
 evaluation guard together. PeSTO material, square and phase weights only
 affect the default evaluator. Search and move ordering stay the same.
 
-The build embeds [run 029](src/eval/huber100.f32) from static-eval-nn
-V2 (`model_history/029-paired/best.npz`, epoch 199, paired Huber 100 cp).
-It uses 389 signed inputs, 64 squared clipped ReLU units and a linear
+The build embeds [run 030](src/eval/huber100.f32) from static-eval-nn
+V2 (`model_history/030-v4-pesto/best.npz`, epoch 200, paired Huber 100 cp).
+Training started from random weights. MyChess V4 with PeSTO supplied
+every label at depth 3. The model uses 389 signed inputs, 64 squared clipped ReLU units and a linear
 output. The engine converts the score to White centipawns, clips to
 ±1,000 and rounds to the nearest integer. Inference uses only C++.
 
@@ -93,7 +94,7 @@ float32 in input-major order. CMake checks the export hash.
 ```python
 import numpy as np
 
-path = "../../static-eval-nn/V2/model_history/029-paired/best.npz"
+path = "../../static-eval-nn/V2/model_history/030-v4-pesto/best.npz"
 with np.load(path) as model:
     parts = (model["A0"].T, model["b0"], model["A1"], model["b1"])
     weights = np.concatenate([part.ravel() for part in parts])

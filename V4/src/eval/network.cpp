@@ -13,7 +13,7 @@ constexpr int hidden_bias = inputs * width;
 constexpr int output = hidden_bias + width;
 constexpr int intercept = output + width;
 
-// V2 run 029, input-major hidden weights, hidden biases, output weights and bias.
+// V2 run 030, input-major hidden weights, hidden biases, output weights and bias.
 constexpr std::uint32_t bits[] = {
 #include "huber100.inc"
 };

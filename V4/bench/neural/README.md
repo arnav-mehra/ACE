@@ -1,8 +1,10 @@
-# V2 run 024 against PeSTO in MyChess V4
+# Historical V2 runs 024, 028 and 029 against PeSTO in MyChess V4
 
-## Current network, run 029
+For run 030, see the [separate V4 self-play benchmark](../selfplay/README.md).
 
-The optional `tuning/neural.cfg` now uses V2 run 029 at epoch 199. The
+## Run 029
+
+At `265cb97`, the optional `tuning/neural.cfg` used V2 run 029 at epoch 199. The
 network learned to predict both position scores and the score change
 between two quiet positions differing by one piece. Stockfish 17.1
 labeled both at depth 6. Run 028 was the same training setup without
@@ -81,7 +83,7 @@ in a 96-position depth-5 check.
 ## Repeat the matches
 
 From V4 with the Python chess package installed, use a release build.
-These commands use run 029. Check out `a69254b` to reproduce run 024.
+Use revision `265cb97` for run 029. Check out `a69254b` to reproduce run 024.
 The commands run sequentially. Timed games can vary with system load.
 In the match output the network is Candidate and PeSTO is Baseline.
 

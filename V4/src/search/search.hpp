@@ -73,6 +73,12 @@ public:
 private:
     Parameters params;
     PeSTOs::Tables evaluation;
+    Neural::Cache neural_cache;
+
+    I16 evaluate_node(const Board& board, const Context& ctx, bool white) {
+        return params.neural_eval ? neural_cache.evaluate(board, ctx, white) : evaluation.eval(board);
+    }
+
     KillerTable killers;
     TranspositionTable tt;
     SearchStats counters;

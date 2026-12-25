@@ -26,6 +26,28 @@ void check_pair(const char* fen, const char* mirrored, int expected) {
 
 int main() {
     init();
+    // Deliberately collide every cache probe. Distinguish the side to move,
+    // castling rights, and different pieces on the same occupied squares.
+    Neural::Cache cache;
+    for (auto fen : {
+        "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -",
+        "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b KQkq -",
+        "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b - -",
+        "4k3/8/8/8/8/8/8/R2QK3 b - -",
+        "4k3/8/8/8/8/8/8/R2NK3 b - -",
+    }) {
+        Board board;
+        bool turn;
+        auto ctx = board.from_fen(fen, turn);
+        ctx.hash = 0;
+        const auto expected = Neural::evaluate(board, ctx, turn);
+        if (cache.evaluate(board, ctx, turn) != expected ||
+            cache.evaluate(board, ctx, turn) != expected) {
+            std::cerr << "Incorrect neural cache score on " << fen << '\n';
+            return 1;
+        }
+    }
+
     // With no pieces besides pawns and kings, use only the endgame tables.
     const auto e1 = string_to_square_num('e', '1');
     const auto h1 = string_to_square_num('h', '1');

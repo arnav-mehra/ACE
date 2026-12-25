@@ -7,11 +7,11 @@
 #define NUM_BITBOARDS 16
 #define MAX_DEPTH 40
 
-inline U64 NON_LEFT_PIECES = 0xfefefefefefefefe;
-inline U64 NON_RIGHT_PIECES = 0x7f7f7f7f7f7f7f7f;
+inline constexpr U64 NON_LEFT_PIECES = 0xfefefefefefefefe;
+inline constexpr U64 NON_RIGHT_PIECES = 0x7f7f7f7f7f7f7f7f;
 
 namespace BB_SETS {
-    constexpr U64 FILE[8] = {
+    inline constexpr U64 FILE[8] = {
         0x0101010101010101ULL,
         0x0202020202020202ULL,
         0x0404040404040404ULL,
@@ -22,7 +22,7 @@ namespace BB_SETS {
         0x8080808080808080ULL
     };
 
-    constexpr U64 RANK[8] = {
+    inline constexpr U64 RANK[8] = {
         0xFFULL << (7 * 8),
         0xFFULL << (6 * 8),
         0xFFULL << (5 * 8),
@@ -34,7 +34,7 @@ namespace BB_SETS {
     };
 
     // [(7 - rank) + file]
-    inline U64 F_DIAGONAL[15] = {
+    inline constexpr U64 F_DIAGONAL[15] = {
         0x1ULL,
         0x102ULL,
         0x10204ULL,
@@ -53,7 +53,7 @@ namespace BB_SETS {
     };
 
     // [(7 - rank) - file + 7]
-    inline U64 B_DIAGONAL[15] = {
+    inline constexpr U64 B_DIAGONAL[15] = {
         0x80ULL,
         0x8040ULL,
         0x804020ULL,
@@ -76,7 +76,6 @@ class White { public:
     static U64 PAWN_ATTACKS[64];
 
     class OO { public:
-        static Square NON_CHECKS[3];
         static U64 KNIGHT_RISKS;
         static U64 PAWN_RISKS;
         static U64 KING_RISKS;
@@ -88,6 +87,8 @@ class White { public:
             ROOK_PRE  = 63,
         };
 
+        static constexpr Square NON_CHECKS[] = { KING_PRE, ROOK_POST, KING_POST };
+
         enum Bitboards : U64 {
             KING_DELTA = (1ULL << KING_PRE) | (1ULL << KING_POST),
             ROOK_DELTA = (1ULL << ROOK_PRE) | (1ULL << ROOK_POST),
@@ -97,7 +98,6 @@ class White { public:
     };
 
     class OOO { public:
-        static Square NON_CHECKS[3];
         static U64 KNIGHT_RISKS;
         static U64 PAWN_RISKS;
         static U64 KING_RISKS;
@@ -109,6 +109,8 @@ class White { public:
             ROOK_POST = 59,
             KING_PRE  = 60,
         };
+
+        static constexpr Square NON_CHECKS[] = { KING_PRE, ROOK_POST, KING_POST };
 
         enum Bitboards : U64 {
             KING_DELTA = (1ULL << KING_PRE) | (1ULL << KING_POST),
@@ -158,7 +160,6 @@ class Black { public:
     static U64 PAWN_ATTACKS[64];
 
     class OO { public:
-        static Square NON_CHECKS[3];
         static U64 KNIGHT_RISKS;
         static U64 PAWN_RISKS;
         static U64 KING_RISKS;
@@ -170,6 +171,8 @@ class Black { public:
             ROOK_PRE  = 07,
         };
 
+        static constexpr Square NON_CHECKS[] = { KING_PRE, ROOK_POST, KING_POST };
+
         enum Bitboards : U64 {
             KING_DELTA = (1ULL << KING_PRE) | (1ULL << KING_POST),
             ROOK_DELTA = (1ULL << ROOK_PRE) | (1ULL << ROOK_POST),
@@ -179,7 +182,6 @@ class Black { public:
     };
 
     class OOO { public:
-        static Square NON_CHECKS[3];
         static U64 KNIGHT_RISKS;
         static U64 PAWN_RISKS;
         static U64 KING_RISKS;
@@ -191,6 +193,8 @@ class Black { public:
             ROOK_POST = 03,
             KING_PRE  = 04,
         };
+
+        static constexpr Square NON_CHECKS[] = { KING_PRE, ROOK_POST, KING_POST };
 
         enum Bitboards : U64 {
             KING_DELTA = (1ULL << KING_PRE) | (1ULL << KING_POST),
@@ -241,20 +245,16 @@ class Black { public:
 inline U64 White::PAWN_ATTACKS[64];
 inline U64 Black::PAWN_ATTACKS[64];
 
-inline Square White::OO::NON_CHECKS[3] = { 60, 61, 62 };
 inline U64 White::OO::KNIGHT_RISKS;
 inline U64 White::OO::PAWN_RISKS;
 inline U64 White::OO::KING_RISKS;
-inline Square White::OOO::NON_CHECKS[3] = { 60, 59, 58 };
 inline U64 White::OOO::KNIGHT_RISKS;
 inline U64 White::OOO::PAWN_RISKS;
 inline U64 White::OOO::KING_RISKS;
 
-inline Square Black::OO::NON_CHECKS[3] = { 4, 5, 6 };
 inline U64 Black::OO::KNIGHT_RISKS;
 inline U64 Black::OO::PAWN_RISKS;
 inline U64 Black::OO::KING_RISKS;
-inline Square Black::OOO::NON_CHECKS[3] = { 2, 3, 4 };
 inline U64 Black::OOO::KNIGHT_RISKS;
 inline U64 Black::OOO::PAWN_RISKS;
 inline U64 Black::OOO::KING_RISKS;

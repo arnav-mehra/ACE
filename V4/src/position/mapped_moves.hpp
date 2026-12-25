@@ -2,7 +2,7 @@
 
 #include "core/types.hpp"
 #include "core/data.hpp"
-#include <vector>
+#include <utility>
 
 namespace MAPPED_MOVES {
     inline U64 KNIGHT_MOVES[NUM_SQUARES];
@@ -10,25 +10,25 @@ namespace MAPPED_MOVES {
 
     inline U64 BITS_BETWEEN[NUM_SQUARES][NUM_SQUARES];
 
-    typedef std::vector<std::pair<int, int>> DIRS;
+    using Direction = std::pair<int, int>;
 
-    inline DIRS KNIGHT_DIRECTIONS = {
+    inline constexpr Direction KNIGHT_DIRECTIONS[] = {
         {-1, -2}, {-1, 2}, {1, -2}, {1, 2},
         {-2, -1}, {-2, 1}, {2, -1}, {2, 1},
     };
-    inline DIRS KING_DIRECTIONS = {
+    inline constexpr Direction KING_DIRECTIONS[] = {
         {-1, -1}, {-1, 0}, {-1, 1},
         {0, 1}, {0, -1},
         {1, -1}, {1, 0}, {1, 1},
     };
-    inline DIRS WHITE_PAWN_ATTACK_DIRECTIONS = {
+    inline constexpr Direction WHITE_PAWN_ATTACK_DIRECTIONS[] = {
         {-1, -1}, {-1, 1},
     };
-    inline DIRS BLACK_PAWN_ATTACK_DIRECTIONS = {
+    inline constexpr Direction BLACK_PAWN_ATTACK_DIRECTIONS[] = {
         {1, -1}, {1, 1},
     };
 
-    inline void init_mapped_piece_moves(U64 (&bb)[64], DIRS& dirs) {
+    inline void init_mapped_piece_moves(U64 (&bb)[64], const auto& dirs) {
         for (int sq = 0; sq < NUM_SQUARES; sq++) {
             U64& b = bb[sq]; b = 0;
             int r = sq >> 3, c = sq & 0b111;

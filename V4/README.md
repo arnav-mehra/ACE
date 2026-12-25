@@ -80,10 +80,11 @@ a profile. This switches static probes, quiescence and the null-move
 evaluation guard together. PeSTO material, square and phase weights only
 affect the default evaluator. Search and move ordering stay the same.
 
-The build embeds [run 030](src/eval/huber100.f32) from static-eval-nn
-V2 (`model_history/030-v4-pesto/best.npz`, epoch 200, paired Huber 100 cp).
+The build embeds [run 037](src/eval/huber100.f32) from static-eval-nn
+V2 (`model_history/037-depth-two-1m/best.npz`, epoch 58, paired Huber 100 cp).
 Training started from random weights. MyChess V4 with PeSTO supplied
-every label at depth 3. The model uses 389 signed inputs, 64 squared clipped ReLU units and a linear
+the depth-2 targets for one million training boards. The model uses
+389 signed inputs, 64 squared clipped ReLU units and a linear
 output. The engine rounds the full score to the nearest White centipawn.
 The build verifies that every possible output stays below the mate range.
 Inference uses only C++.
@@ -95,7 +96,7 @@ float32 in input-major order. CMake checks the export hash.
 ```python
 import numpy as np
 
-path = "../../static-eval-nn/V2/model_history/030-v4-pesto/best.npz"
+path = "../../static-eval-nn/V2/model_history/037-depth-two-1m/best.npz"
 with np.load(path) as model:
     parts = (model["A0"].T, model["b0"], model["A1"], model["b1"])
     weights = np.concatenate([part.ravel() for part in parts])

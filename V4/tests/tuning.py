@@ -53,15 +53,15 @@ class Tuning(unittest.TestCase):
             "4k3/8/8/8/8/8/8/R2QK3 w - -",
             "r2qk3/8/8/8/8/8/8/4K3 b - -",
         ))
-        # Run 030 NumPy predictions, rounded to integer White centipawns.
+        # Run 037 NumPy predictions, rounded to integer White centipawns.
         values = tune.run_probe(PROBE, 0, profile, rows)
-        self.assertEqual([int(r["white_cp"]) for r in values], [25, -35, 43, 47, -127, 1433, -1456])
+        self.assertEqual([int(r["white_cp"]) for r in values], [4, -5, 10, 8, -114, 1508, -1517])
         self.assertEqual(tune.run_probe(PROBE, 0, None, rows)[0]["white_cp"], "0")
 
         # All 20 children are quiet for both starting turns. Compare the
         # negamax result with the best direct prediction over those children.
         best = tune.run_probe(PROBE, 1, profile, rows[:2])
-        self.assertEqual([int(r["white_cp"]) for r in best], [2, -13])
+        self.assertEqual([int(r["white_cp"]) for r in best], [34, -37])
         self.cli("--vary", "neural_eval=1", "--depth", "0")
         self.assertEqual((self.out / "trial-0001.cfg").read_text().strip(), "neural_eval=1")
 

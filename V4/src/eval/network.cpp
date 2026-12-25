@@ -6,6 +6,11 @@
 #include <bit>
 #include <cmath>
 #include <cstdint>
+#include <limits>
+
+#if defined(__aarch64__) && defined(__ARM_NEON)
+#include <arm_neon.h>
+#endif
 
 namespace {
 constexpr int width = 64;
@@ -24,30 +29,75 @@ constexpr float centipawns = 100.f / 0.9f;
 
 // Each hidden activation is in [0, 1]. Even the sum of absolute output
 // weights and bias must stay clear of the reserved mate scores.
-static_assert([] {
+constexpr double output_bound = [] {
     double bound = 0;
     for (int i = output; i <= intercept; ++i)
         bound += weights[i] < 0 ? -weights[i] : weights[i];
-    return bound * centipawns < Mate::threshold - 1;
-}());
+    return bound * centipawns;
+}();
+static_assert(output_bound < Mate::threshold - 1);
+
+// Translate V4's a8-first piece codes into signed a1-first input rows once.
+// Preserve the order of additions when accumulating a position.
+using Hidden = std::array<float, width>;
+alignas(64) constexpr auto rows = [] {
+    std::array<Hidden, 12 * 64> table{};
+    for (int pc = 0; pc < 12; ++pc) {
+        for (int sq = 0; sq < 64; ++sq) {
+            const int input = 64 * (pc % 6) + (sq ^ 56);
+            for (int i = 0; i < width; ++i)
+                table[64 * pc + sq][i] = (pc < 6 ? 1.f : -1.f) * weights[input * width + i];
+        }
+    }
+    return table;
+}();
+
+#if defined(__aarch64__) && defined(__ARM_NEON)
+float parallel_score(const Hidden& h) {
+    static_assert(width % 16 == 0);
+    const auto zero = vdupq_n_f32(0.f);
+    const auto one = vdupq_n_f32(1.f);
+    auto term = [&](int i) {
+        const auto v = vminq_f32(vmaxq_f32(vld1q_f32(h.data() + i), zero), one);
+        return vmulq_f32(vmulq_f32(vld1q_f32(weights.data() + output + i), v), v);
+    };
+    auto a = zero, b = zero, c = zero, d = zero;
+    for (int i = 0; i < width; i += 16) {
+        a = vaddq_f32(a, term(i));
+        b = vaddq_f32(b, term(i + 4));
+        c = vaddq_f32(c, term(i + 8));
+        d = vaddq_f32(d, term(i + 12));
+    }
+    const auto sum = vaddq_f32(vaddq_f32(a, b), vaddq_f32(c, d));
+    return (weights[intercept] + vaddvq_f32(sum)) * centipawns;
+}
+#endif
 }
 
 I16 Neural::evaluate(const Board& board, const Context& ctx, bool white) {
-    std::array<float, width> h;
+    Hidden h;
     std::copy_n(weights.data() + hidden_bias, width, h.begin());
-    auto add = [&](int input, float sign) {
-        for (int i = 0; i < width; ++i) h[i] += sign * weights[input * width + i];
+    auto add = [&](const float* row) {
+        for (int i = 0; i < width; ++i) h[i] += row[i];
     };
-
-    // V4 starts at a8. The six signed network planes start at a1 for both colors.
     for (U64 occ = board.get_occ(); occ;) {
         const int sq = pop_lsb(occ);
         const int pc = int(board.get_board(sq));
-        add(64 * (pc % 6) + (sq ^ 56), pc < 6 ? 1.f : -1.f);
+        add(rows[64 * pc + sq].data());
     }
     for (int i = 0; i < 4; ++i)
-        if (ctx.rights & (1 << i)) add(384 + i, 1.f);
-    if (white) add(388, 1.f);
+        if (ctx.rights & (1 << i)) add(weights.data() + (384 + i) * width);
+    if (white) add(weights.data() + 388 * width);
+
+#if defined(__aarch64__) && defined(__ARM_NEON)
+    // Reordering float sums can affect rounding near half-centipawns. Bound
+    // both reductions by allowing one epsilon per hidden unit times the
+    // absolute output bound. Fall through to the original order if uncertain.
+    constexpr float margin = width * std::numeric_limits<float>::epsilon() * output_bound;
+    const float cp = parallel_score(h);
+    const float rounded = std::round(cp);
+    if (std::abs(cp - rounded) < 0.5f - margin) return static_cast<I16>(rounded);
+#endif
 
     float score = weights[intercept];
     for (int i = 0; i < width; ++i) {

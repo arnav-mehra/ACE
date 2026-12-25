@@ -58,6 +58,15 @@ class Tuning(unittest.TestCase):
         self.assertEqual([int(r["white_cp"]) for r in values], [4, -5, 10, 8, -114, 1508, -1517])
         self.assertEqual(tune.run_probe(PROBE, 0, None, rows)[0]["white_cp"], "0")
 
+        # A parallel reduction alone rounds these one centipawn differently
+        # on ARM64. Verify the original output order close to half-integers.
+        boundary = [
+            {"fen": "rn1qkb1r/pp1ppppp/7n/2P5/P7/N7/2PPPPPP/R1B1KBNR b KQkq - 0 4"},
+            {"fen": "r1bqk2r/p2ppp1p/p4bp1/2p5/8/3P1N2/PPP2PPP/R1BQK2R w KQkq - 0 10"},
+        ]
+        values = tune.run_probe(PROBE, 0, profile, boundary)
+        self.assertEqual([int(r["white_cp"]) for r in values], [-605, -72])
+
         # All 20 children are quiet for both starting turns. Compare the
         # negamax result with the best direct prediction over those children.
         best = tune.run_probe(PROBE, 1, profile, rows[:2])

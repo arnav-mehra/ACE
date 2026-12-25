@@ -43,9 +43,16 @@ int main() {
         if (!rejected([&] { Perft::read_solution(bad); })) return 1;
     }
 
-    // Exercise the old 216-entry boundary, including a promotion group
-    // straddling it and both paths through the castling helper.
+    // A promotion group can straddle the switch to dynamic storage.
     MoveList list;
+    for (int i = 0; i < 95; ++i) list.add(Move(i + 1));
+    list.add_promos<White>(8, 0);
+    if (list.size() != 99 || list[94].get_raw() != 95 ||
+        list[95].get_flag() != Flag::QUEEN_PROMO || list[96].get_flag() != Flag::ROOK_PROMO ||
+        list[97].get_flag() != Flag::BISHOP_PROMO || list[98].get_flag() != Flag::KNIGHT_PROMO) return 1;
+    list.clear();
+
+    // Keep exercising the old 216-entry boundary and both castling paths.
     for (int i = 0; i < 216; ++i) list.add(Move(i + 1));
     list.add_castle<White::OO>(false);
     if (list.size() != 216) return 1;

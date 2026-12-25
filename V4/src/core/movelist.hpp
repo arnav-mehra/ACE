@@ -8,7 +8,7 @@
 class MoveList {
     // Keep ordinary nodes allocation-free. Large pseudo-legal lists can
     // exceed the inline capacity, especially when generating promotions.
-    std::array<Move, 216> local;
+    std::array<Move, 96> local;
     std::vector<Move> expanded;
     int cnt = 0;
 

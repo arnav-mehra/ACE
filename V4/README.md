@@ -84,8 +84,9 @@ The build embeds [run 030](src/eval/huber100.f32) from static-eval-nn
 V2 (`model_history/030-v4-pesto/best.npz`, epoch 200, paired Huber 100 cp).
 Training started from random weights. MyChess V4 with PeSTO supplied
 every label at depth 3. The model uses 389 signed inputs, 64 squared clipped ReLU units and a linear
-output. The engine converts the score to White centipawns, clips to
-±1,000 and rounds to the nearest integer. Inference uses only C++.
+output. The engine rounds the full score to the nearest White centipawn.
+The build verifies that every possible output stays below the mate range.
+Inference uses only C++.
 
 To reproduce the binary from the original NumPy checkpoint, run this
 from V4 with the two repositories side by side. The weights use big-endian

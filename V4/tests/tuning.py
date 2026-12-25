@@ -48,9 +48,14 @@ class Tuning(unittest.TestCase):
         start = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR"
         rows = [{"fen": f"{start} {flags} -"} for flags in ("w KQkq", "b KQkq", "w Kq", "w -")]
         rows.append({"fen": "4k3/p7/8/8/8/8/8/7K b - -"})
+        # More than ten pawns ahead in each direction.
+        rows.extend({"fen": fen} for fen in (
+            "4k3/8/8/8/8/8/8/R2QK3 w - -",
+            "r2qk3/8/8/8/8/8/8/4K3 b - -",
+        ))
         # Run 030 NumPy predictions, rounded to integer White centipawns.
         values = tune.run_probe(PROBE, 0, profile, rows)
-        self.assertEqual([int(r["white_cp"]) for r in values], [25, -35, 43, 47, -127])
+        self.assertEqual([int(r["white_cp"]) for r in values], [25, -35, 43, 47, -127, 1433, -1456])
         self.assertEqual(tune.run_probe(PROBE, 0, None, rows)[0]["white_cp"], "0")
 
         # All 20 children are quiet for both starting turns. Compare the

@@ -1,4 +1,5 @@
 #include "network.hpp"
+#include "search/score.hpp"
 
 #include <algorithm>
 #include <array>
@@ -19,6 +20,16 @@ constexpr std::uint32_t bits[] = {
 };
 static_assert(std::size(bits) == intercept + 1);
 constexpr auto weights = std::bit_cast<std::array<float, std::size(bits)>>(bits);
+constexpr float centipawns = 100.f / 0.9f;
+
+// Each hidden activation is in [0, 1]. Even the sum of absolute output
+// weights and bias must stay clear of the reserved mate scores.
+static_assert([] {
+    double bound = 0;
+    for (int i = output; i <= intercept; ++i)
+        bound += weights[i] < 0 ? -weights[i] : weights[i];
+    return bound * centipawns < Mate::threshold - 1;
+}());
 }
 
 I16 Neural::evaluate(const Board& board, const Context& ctx, bool white) {
@@ -43,5 +54,5 @@ I16 Neural::evaluate(const Board& board, const Context& ctx, bool white) {
         const float v = std::clamp(h[i], 0.f, 1.f);
         score += weights[output + i] * v * v;
     }
-    return static_cast<I16>(std::lround(std::clamp(score * (100.f / 0.9f), -1000.f, 1000.f)));
+    return static_cast<I16>(std::lround(score * centipawns));
 }

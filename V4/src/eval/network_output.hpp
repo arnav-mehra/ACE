@@ -1,0 +1,139 @@
+#pragma once
+
+#include "network_input.hpp"
+#include "search/score.hpp"
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstdint>
+#include <limits>
+
+#if defined(__aarch64__) && defined(__ARM_NEON)
+#include <arm_neon.h>
+#endif
+
+namespace Neural::Input {
+// Both 64 → 4 → 1 networks export the second matrix one row per output.
+template<const auto& weights, int inputs>
+struct Output {
+    static constexpr int second = (inputs + 1) * width;
+    static constexpr int extra = 4;
+    static constexpr int second_bias = second + extra * width;
+    static constexpr int output = second_bias + extra;
+    static constexpr int intercept = output + extra;
+    static_assert(std::size(weights) == intercept + 1);
+
+    // Bound the output by summing the absolute contribution from each
+    // first-layer activation. Leaky ReLU has slope at most one.
+    static constexpr auto contributions = [] {
+        auto magnitude = [](double v) { return v < 0 ? -v : v; };
+        std::array<double, width + 1> terms{};
+        terms[width] = magnitude(weights[intercept]);
+        for (int j = 0; j < extra; ++j) {
+            const double factor = magnitude(weights[output + j]);
+            terms[width] += factor * magnitude(weights[second_bias + j]);
+            for (int i = 0; i < width; ++i)
+                terms[i] += factor * magnitude(weights[second + j * width + i]);
+        }
+        return terms;
+    }();
+    // Bound both signs separately. Each squared clipped activation is in
+    // [0, 1], and the second layer's leaky ReLU is monotone.
+    static_assert([] {
+        double low = weights[intercept], high = low;
+        auto activate = [](double v) { return v > 0 ? v : v * 0.01f; };
+        for (int j = 0; j < extra; ++j) {
+            double lo = weights[second_bias + j], hi = lo;
+            for (int i = 0; i < width; ++i) {
+                const double w = weights[second + j * width + i];
+                lo += std::min(0.0, w);
+                hi += std::max(0.0, w);
+            }
+            const double a = weights[output + j] * activate(lo);
+            const double b = weights[output + j] * activate(hi);
+            low += std::min(a, b);
+            high += std::max(a, b);
+        }
+        // Allow for floating-point roundoff using the absolute term sum,
+        // then leave one additional centipawn for integer rounding.
+        double total = 0;
+        for (double term : contributions) total += term;
+        const double slack = total * 128 * std::numeric_limits<float>::epsilon();
+        return (std::max(-low, high) + slack) * centipawns < Mate::threshold - 1;
+    }());
+
+    using Layer = std::array<float, extra>;
+
+    static float output_score(const Layer& values) {
+        float score = weights[intercept];
+        for (int j = 0; j < extra; ++j) {
+            const float value = values[j];
+            score += weights[output + j] * (value > 0 ? value : 0.01f * value);
+        }
+        return score * centipawns;
+    }
+
+#if defined(__aarch64__) && defined(__ARM_NEON)
+    static float dot(const Hidden& h, const float* w) {
+        static_assert(width % 8 == 0);
+        float32x4_t a{}, b{};
+        for (int i = 0; i < width; i += 8) {
+            a = vfmaq_f32(a, vld1q_f32(h.data() + i), vld1q_f32(w + i));
+            b = vfmaq_f32(b, vld1q_f32(h.data() + i + 4), vld1q_f32(w + i + 4));
+        }
+        return vaddvq_f32(vaddq_f32(a, b));
+    }
+
+    // Allow for both reduction orders. Each term passes through at most
+    // 65 roundings in the scalar dot or 12 in the vector dot, plus at most
+    // 7 in each output calculation. Use 104 half-epsilons with slack for
+    // rounding the bound itself. Scale by actual activations for a tighter
+    // bound than assuming all 64 units are fully active.
+    static constexpr auto error = [] {
+        std::array<float, width + 1> margin{};
+        for (int i = 0; i <= width; ++i)
+            margin[i] = contributions[i] * centipawns * 52 * std::numeric_limits<float>::epsilon();
+        return margin;
+    }();
+#endif
+
+    // Keep the uncommon sequential reduction out of the SIMD path so that
+    // its temporaries do not force spills on every evaluation.
+    [[gnu::noinline]] static I16 sequential(const Hidden& h) {
+        Layer values;
+        // Portable path and exact original order near half-centipawns.
+        for (int j = 0; j < extra; ++j) {
+            float value = weights[second_bias + j];
+            for (int i = 0; i < width; ++i)
+                value += weights[second + j * width + i] * h[i];
+            values[j] = value;
+        }
+        return static_cast<I16>(std::lround(output_score(values)));
+    }
+
+    static I16 score(Hidden h) {
+#if defined(__aarch64__) && defined(__ARM_NEON)
+        for (int i = 0; i < width; i += 4) {
+            const auto x = vld1q_f32(h.data() + i);
+            const auto clipped = vminq_f32(vmaxq_f32(x, vdupq_n_f32(0)), vdupq_n_f32(1));
+            vst1q_f32(h.data() + i, vmulq_f32(clipped, clipped));
+        }
+
+        Layer values;
+        for (int j = 0; j < extra; ++j)
+            values[j] = weights[second_bias + j] + dot(h, weights.data() + second + j * width);
+        const float cp = output_score(values);
+        const float rounded = std::round(cp);
+        const float margin = error[width] + dot(h, error.data());
+        if (std::abs(cp - rounded) < 0.5f - margin) return static_cast<I16>(rounded);
+#else
+        for (auto& v : h) {
+            v = std::clamp(v, 0.f, 1.f);
+            v *= v;
+        }
+#endif
+        return sequential(h);
+    }
+};
+} // namespace Neural::Input

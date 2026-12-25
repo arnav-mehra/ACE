@@ -11,8 +11,10 @@ namespace Neural {
 
     I16 evaluate044(const Board& board, const Context& ctx, bool white);
 
-    // One lazy cache per searcher. Static scores only depend on the 389
-    // inputs, so they remain valid across searches with the same network.
+    I16 evaluate208(const Board& board, const Context& ctx, bool white);
+
+    // A searcher uses one network. Pieces, turn and castling rights determine
+    // all its inputs, so cached scores remain valid across searches.
     class Cache {
         struct Entry {
             std::array<U8, 64> pieces;

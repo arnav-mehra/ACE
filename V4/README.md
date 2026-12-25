@@ -85,7 +85,16 @@ Use `--params tuning/044.cfg` or `neural_eval=2` to select
 four Leaky ReLU units (negative slope 0.01) before the linear output.
 The checkpoint comes from `model_history/044-quiet-64x4-256/best.npz`.
 
-The original neural profile still selects [run 041](src/eval/huber100.f32) from static-eval-nn
+Use `--params tuning/208.cfg` or `neural_eval=3` for
+[epoch 208](src/eval/epoch208.f32) of run 047's depth-4 continuation.
+Select the endpoint `model_history/053-depth4-208/epoch-208.npz`.
+That directory's `best.npz` is a different checkpoint (epoch 205).
+The 772 inputs describe 12 piece planes and four castling rights
+from the mover's perspective. For Black, V4 reflects the ranks and
+swaps colors and rights. It returns the final score from White's
+perspective. The hidden layers have 64 and 4 units.
+
+The original neural profile selects [run 041](src/eval/huber100.f32) from static-eval-nn
 V2 (`model_history/041-full-quiet-lichess/best.npz`, epoch 64, paired Huber 100 cp).
 Training started from random weights. MyChess V4 with PeSTO supplied
 depth-2 targets for 7,058,916 quiet boards from Lichess games and their
@@ -93,22 +102,28 @@ material variants. Run 041 uses
 389 signed inputs, 64 squared clipped ReLU units and a linear
 output. The engine rounds the full score to the nearest White centipawn.
 The build verifies that every possible output stays below the mate range.
-Inference uses only C++. The engine adds precomputed signed piece rows
-and uses ARM64 NEON for run 041's output layer and run 044's four
-second-layer dot products where available. Both paths repeat the sums
-in the original order if parallel summation could affect rounding.
+Inference uses only C++. Runs 041 and 044 use precomputed signed piece rows.
+Epoch 208 uses separate rows for each color.
+On ARM64, NEON vectorizes run 041's output layer and the other two
+networks' squared clipped activations and four second-layer dot products.
+If vector reduction could affect centipawn rounding, the engine repeats
+the sums in the original order.
 Neural search caches 8,192 evaluations per engine and checks the full set
 of inputs on every hit. PeSTO search leaves that cache unallocated.
 
-To reproduce both binaries from the original NumPy checkpoints, run this
+To reproduce all three weight files from the original NumPy checkpoints, run this
 from V4 with the two repositories side by side. The first layer uses input-major
 order. Later layers use one row per output. CMake checks each export hash.
 
 ```python
 import numpy as np
 
-for run, name in [("041-full-quiet-lichess", "huber100"), ("044-quiet-64x4-256", "run044")]:
-    with np.load(f"../../static-eval-nn/V2/model_history/{run}/best.npz") as model:
+for checkpoint, name in [
+    ("041-full-quiet-lichess/best.npz", "huber100"),
+    ("044-quiet-64x4-256/best.npz", "run044"),
+    ("053-depth4-208/epoch-208.npz", "epoch208"),
+]:
+    with np.load(f"../../static-eval-nn/V2/model_history/{checkpoint}") as model:
         parts = [model["A0"].T, model["b0"], model["A1"], model["b1"]]
         if "A2" in model:
             parts.extend([model["A2"], model["b2"]])

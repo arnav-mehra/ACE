@@ -89,6 +89,27 @@ class Tuning(unittest.TestCase):
         self.cli("--vary", "neural_eval=1", "--depth", "0")
         self.assertEqual((self.out / "trial-0001.cfg").read_text().strip(), "neural_eval=1")
 
+    def test_epoch208(self):
+        # Prior epoch-208 build, including reversed colors, turn and castling sides.
+        profile = ROOT / "208.cfg"
+        start = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR"
+        rows = [{"fen": f"{start} {flags} -"} for flags in ("w KQkq", "b KQkq", "w Kq", "b Qk")]
+        rows.extend({"fen": fen} for fen in (
+            "4k3/p7/8/8/8/8/8/7K b - -",
+            "7k/8/8/8/8/8/P7/4K3 w - -",
+            "4k3/8/8/8/8/8/8/R2QK3 w - -",
+            "r2qk3/8/8/8/8/8/8/4K3 b - -",
+            # These two require the sequential fallback near half-centipawns on ARM64.
+            "3r2k1/p2rppb1/1p3npp/3BQ3/4p3/B6P/PP3PP1/2R1R1K1 b - -",
+            "rn1q1rk1/1p3pp1/p1p2n1p/3pPB2/5B2/2P4P/PP3PP1/RN1QR1K1 w - -",
+        ))
+        scores = tune.run_probe(PROBE, 0, profile, rows)
+        self.assertEqual([int(r["white_cp"]) for r in scores],
+                         [8, -8, 18, -18, -139, 139, 1559, -1559, 903, 452])
+        moves = tune.run_probe(PROBE, 1, profile, rows[:2])
+        self.assertEqual([(r["move"], int(r["white_cp"])) for r in moves],
+                         [("d2d4", 28), ("d7d5", -28)])
+
     def test_grid_and_holdout(self):
         self.cli("--vary", "pvs=0,1", "--vary", "null_move=0,1", "--depth", "2", "--repeats", "2")
         report = json.loads((self.out / "results.json").read_text())

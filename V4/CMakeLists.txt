@@ -22,8 +22,9 @@ function(embed_network name expected_hash)
 endfunction()
 embed_network(huber100 1a18f6256617e7f8963d17684064ee318aac159e4785b54f62ad3cf5e9a55b21)
 embed_network(run044 6c4da44e0c5933cee4b5dbb382acc12b549643284ce7ae3f356e0434ed12f77f)
+embed_network(epoch208 f3506ca6f86b1d03a1f2a321d8a24e18d0039718b2b6792a4e1f1154d922e149)
 
-add_library(my_chess src/eval/network.cpp src/eval/network044.cpp
+add_library(my_chess src/eval/network.cpp src/eval/network044.cpp src/eval/network208.cpp
     src/parameters.cpp src/engine.cpp src/eval/evaluate.cpp src/search/search.cpp)
 target_include_directories(my_chess PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
 target_link_libraries(my_chess PUBLIC position Threads::Threads)

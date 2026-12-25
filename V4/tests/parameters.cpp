@@ -17,7 +17,7 @@ void check(bool ok, const char* message) {
 }
 
 int main() {
-    for (auto text : {"typo=1", "null_move=2", "neural_eval=3", "killers=0\nkillers=1", "tt_bits=-1",
+    for (auto text : {"typo=1", "null_move=2", "neural_eval=4", "killers=0\nkillers=1", "tt_bits=-1",
                       "pvs=1x", "history_power", "mg_pawn_a1=2", "null_reduction=4",
                       "phase_max=0", "killer_slots=5", "poll_bits=32", "root_node_order=2"}) {
         try {

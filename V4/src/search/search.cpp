@@ -12,7 +12,8 @@ constexpr int SCORE_INF = std::numeric_limits<I16>::max();
 
 Search::Search(const Parameters& settings)
     : params(settings), evaluation(params),
-      neural_cache(params.neural_eval == 2 ? Neural::evaluate044 : Neural::evaluate),
+      neural_cache(params.neural_eval == 3 ? Neural::evaluate208 :
+                   params.neural_eval == 2 ? Neural::evaluate044 : Neural::evaluate),
       tt(params.tt, params.tt_bits) {
     params.validate();
 }

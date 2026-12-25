@@ -56,7 +56,7 @@ class Tuning(unittest.TestCase):
         # Run 041 NumPy predictions, rounded to integer White centipawns.
         values = tune.run_probe(PROBE, 0, profile, rows)
         self.assertEqual([int(r["white_cp"]) for r in values], [10, 0, 14, 11, -115, 1491, -1490])
-        self.assertEqual(tune.run_probe(PROBE, 0, None, rows)[0]["white_cp"], "0")
+        self.assertEqual(tune.run_probe(PROBE, 0, ROOT / "pesto.cfg", rows)[0]["white_cp"], "0")
 
         # A parallel reduction alone rounds these one centipawn differently
         # on ARM64. Verify the original output order close to half-integers.
@@ -103,10 +103,12 @@ class Tuning(unittest.TestCase):
             "3r2k1/p2rppb1/1p3npp/3BQ3/4p3/B6P/PP3PP1/2R1R1K1 b - -",
             "rn1q1rk1/1p3pp1/p1p2n1p/3pPB2/5B2/2P4P/PP3PP1/RN1QR1K1 w - -",
         ))
-        scores = tune.run_probe(PROBE, 0, profile, rows)
+        scores = tune.run_probe(PROBE, 0, None, rows)
+        explicit = tune.run_probe(PROBE, 0, profile, rows)
+        self.assertEqual([r["white_cp"] for r in scores], [r["white_cp"] for r in explicit])
         self.assertEqual([int(r["white_cp"]) for r in scores],
                          [8, -8, 18, -18, -139, 139, 1559, -1559, 903, 452])
-        moves = tune.run_probe(PROBE, 1, profile, rows[:2])
+        moves = tune.run_probe(PROBE, 1, None, rows[:2])
         self.assertEqual([(r["move"], int(r["white_cp"])) for r in moves],
                          [("d2d4", 28), ("d7d5", -28)])
 
@@ -148,12 +150,12 @@ class Tuning(unittest.TestCase):
         base = {r["name"]: int(r["value"]) for r in fields}
         with (ROOT / "sample.csv").open() as f:
             rows = list(csv.DictReader(f))
-        for row, actual in zip(rows, tune.run_probe(PROBE, 0, None, rows)):
+        for row, actual in zip(rows, tune.run_probe(PROBE, 0, ROOT / "pesto.cfg", rows)):
             score = sum(base[k] * v for k, v in features(row["fen"], base).items())
             self.assertAlmostEqual(int(round(score * 24) / 24), int(actual["white_cp"]))
         with self.assertRaises(subprocess.CalledProcessError):
             self.cli("--base", ROOT / "neural.cfg", "--fit-eval", "64", "--depth", "0")
-        self.cli("--fit-eval", "64", "--depth", "0")
+        self.cli("--base", ROOT / "pesto.cfg", "--fit-eval", "64", "--depth", "0")
         profile = self.out / "trial-0001.cfg"
         self.out = self.out.parent / "check"
         self.cli("--check", profile, "--depth", "1", "--pairs", "1")

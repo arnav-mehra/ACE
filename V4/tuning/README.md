@@ -64,14 +64,14 @@ move matches can miss equally good alternatives.
 
 ```sh
 python3 tuning/tune.py --data tuning/sample.csv --depth 0 \
-  --fit-eval 64 256 1024 --out build/fit
+  --base tuning/pesto.cfg --fit-eval 64 256 1024 --out build/fit
 python3 tuning/tune.py --data tuning/sample.csv --depth 5 \
-  --check build/fit/selected.cfg --pairs 2 --out build/check
+  --base tuning/pesto.cfg --check build/fit/selected.cfg --pairs 2 --out build/check
 ```
 
 Use a larger dataset for serious fitting. Depth 0 measures the selected static
-evaluator without searching. Use `--vary neural_eval=1` to compare V2 with
-PeSTO. Weight fitting requires a PeSTO baseline. For each positive ridge penalty, the fitter uses bounded
+evaluator without searching. Use `--vary neural_eval=0` to compare PeSTO with
+the M4 E208 default. Weight fitting requires a PeSTO baseline. For each positive ridge penalty, the fitter uses bounded
 coordinate descent on training positions to minimize squared error plus a
 penalty on changes to the baseline weights. Larger penalties keep weights
 nearer their starting values. Material and reachable square weights are fit

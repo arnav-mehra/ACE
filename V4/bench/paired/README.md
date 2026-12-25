@@ -1,7 +1,7 @@
 # Paired V4 benchmark
 
-Use the same starts and both colors to compare an evaluator with default V4
-PeSTO. [positions.csv](positions.csv) contains 1,000 positions for development.
+Use the same starts and both colors to compare an evaluator with V4 PeSTO
+selected explicitly via `tuning/pesto.cfg`. [positions.csv](positions.csv) contains 1,000 positions for development.
 Reserve [confirmation.csv](confirmation.csv) for a later comparison after
 choosing a candidate and a search budget. It contains 250 additional starts.
 Keep both files out of future training sets.
@@ -15,11 +15,11 @@ and keep the binary and profile unchanged throughout the match.
 python bench/paired/test_suite.py
 cmake -S . -B build/release -DCMAKE_BUILD_TYPE=Release
 cmake --build build/release --target mychess --parallel
-python bench/paired/run.py --out build/paired044 --workers 10
-python bench/paired/report.py build/paired044
+python bench/paired/run.py --out build/paired208 --workers 10
+python bench/paired/report.py build/paired208
 ```
 
-The default candidate is run 044. Use `--profile` and `--label` together to
+The default candidate is M4 E208. Use `--profile` and `--label` together to
 test another profile in a fresh output directory. Both scripts accept
 `--positions` and `--modes` (one or more of `depth5`, `nodes50000`, `time25`).
 Each mode plays 2,000 games on the development suite. A worker runs a single

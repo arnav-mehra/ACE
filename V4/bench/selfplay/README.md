@@ -71,7 +71,7 @@ Draws count for half a point. Resampling whole pairs 10,000 times
 gave 95% score intervals of 40–57% and 32.5–48% respectively. At depth 5,
 the network averaged 6.66 ms per UCI move and PeSTO 5.08 ms. Both
 completed depth 5 except for early mates. At 25 ms per move the network
-averaged depth 6.29 and PeSTO 6.48. The default evaluator remains PeSTO.
+averaged depth 6.29 and PeSTO 6.48. PeSTO was the default for this experiment.
 
 ## Historical capped profile · Run 030
 
@@ -80,8 +80,8 @@ at depth 3 with random moves for variety. The teacher was built from
 `e6b8ca0`. We trained the V2 network from scratch for 200 epochs on
 31,964 pairs of quiet positions. Each pair contains an original board
 and a material change. The loss scores both predictions and their
-difference. The neural profile used the final checkpoint. The default
-profile retains PeSTO.
+difference. The neural profile used the final checkpoint. PeSTO was
+the default for this match.
 
 ### Results
 
@@ -113,7 +113,7 @@ against a release build. The candidate is the neural engine.
 ```sh
 cat bench/selfplay/openings.csv > build/run041-openings.csv
 tail -n +2 bench/selfplay/additional-openings.csv >> build/run041-openings.csv
-python3 tuning/match.py --engine build/release/mychess --candidate tuning/neural.cfg \
+python3 tuning/match.py --engine build/release/mychess --base tuning/pesto.cfg --candidate tuning/neural.cfg \
   --openings build/run041-openings.csv --depth 5 --out build/run041-depth5
 ```
 

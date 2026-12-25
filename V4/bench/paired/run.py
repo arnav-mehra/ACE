@@ -17,6 +17,7 @@ V4 = HERE.parents[1]
 sys.path.insert(0, str(V4 / "tuning"))
 from match import play
 
+PESTO = V4 / "tuning/pesto.cfg"
 LIMITS = {
     "depth5": chess.engine.Limit(depth=5),
     "nodes50000": chess.engine.Limit(nodes=50_000),
@@ -64,8 +65,8 @@ def pair(engine, profile, folder, mode, index, row, label):
     games = []
     with ExitStack() as stack:
         engines = {}
-        for side, args in [("Baseline", []), ("Candidate", ["--params", str(profile)])]:
-            uci = chess.engine.SimpleEngine.popen_uci([str(engine), *args], timeout=90)
+        for side, config in [("Baseline", PESTO), ("Candidate", profile)]:
+            uci = chess.engine.SimpleEngine.popen_uci([str(engine), "--params", str(config)], timeout=90)
             stack.callback(uci.quit)
             engines[side] = Player(uci, names[side])
         for j, white in enumerate(engines):
@@ -100,10 +101,10 @@ def pair(engine, profile, folder, mode, index, row, label):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--engine", type=Path, default=V4 / "build/release/mychess")
-    parser.add_argument("--profile", type=Path, default=V4 / "tuning/044.cfg")
+    parser.add_argument("--profile", type=Path, default=V4 / "tuning/208.cfg")
     parser.add_argument("--positions", type=Path, default=HERE / "positions.csv")
     parser.add_argument("--workers", type=int, default=8)
-    parser.add_argument("--label", default="044")
+    parser.add_argument("--label", default="epoch208")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--modes", choices=LIMITS, nargs="+", default=list(LIMITS))
     args = parser.parse_args()
@@ -118,6 +119,7 @@ def main():
         key: hashlib.sha256(path.read_bytes()).hexdigest()
         for key, path in [
             ("engine", args.engine),
+            ("baseline", PESTO),
             ("profile", args.profile),
             ("positions", args.positions),
         ]

@@ -13,7 +13,7 @@ pairs and the original 389 → 64 → 1 architecture.
 
 Each row uses the [same 50 paired openings](openings.csv). Scores count
 draws as half a point. We verified results and legal moves by replaying
-all 400 games. PeSTO remains the default.
+all 400 games. PeSTO was the default for this experiment.
 
 | Run | Limit | Neural wins | Draws | PeSTO wins | Neural score |
 |---|---|---:|---:|---:|---:|
@@ -88,8 +88,8 @@ The commands run sequentially. Timed games can vary with system load.
 In the match output the network is Candidate and PeSTO is Baseline.
 
 ```sh
-python3 tuning/match.py --engine build/release/mychess --candidate tuning/neural.cfg \
+python3 tuning/match.py --engine build/release/mychess --base tuning/pesto.cfg --candidate tuning/neural.cfg \
   --openings bench/neural/openings.csv --depth 5 --out build/replay-depth5
-python3 tuning/match.py --engine build/release/mychess --candidate tuning/neural.cfg \
+python3 tuning/match.py --engine build/release/mychess --base tuning/pesto.cfg --candidate tuning/neural.cfg \
   --openings bench/neural/openings.csv --movetime-ms 25 --out build/replay-time25
 ```

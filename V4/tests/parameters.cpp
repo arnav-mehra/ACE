@@ -26,10 +26,12 @@ int main() {
             return 1;
         } catch (const std::invalid_argument&) {}
     }
-    auto p = read("# one engine only\n null_move = 0 # no pruning\ntt=0\npvs=0\n"
+    auto p = read("# one engine only\nneural_eval=0\n null_move = 0 # no pruning\ntt=0\npvs=0\n"
                   "killers=0\nkiller_slots=4\naspiration=0\neg_pawn=104\neg_pawn_a2=23\n"
                   "moves_to_go=10\nincrement_percent=50\n");
-    Engine tuned(p), baseline;
+    Engine tuned(p), baseline, pesto(read("neural_eval=0"));
+    check(baseline.parameters().neural_eval == 3 && baseline.evaluate() == 8,
+          "V4 must default to M4 E208");
     check(!baseline.parameters().root_node_order && read("root_node_order=1").root_node_order,
           "Root node ordering must be opt-in");
     p.null_move = 1;
@@ -43,8 +45,8 @@ int main() {
           !tuned.stats().killer_hits && !tuned.stats().tt_hits, "Disabled heuristics ran");
     check(baseline.stats().null_searches && baseline.stats().tt_hits, "Default profile changed");
     for (auto fen : {"7k/8/8/8/8/8/P7/4K3 w - - 0 1", "4k3/p7/8/8/8/8/8/7K b - - 0 1"}) {
-        check(baseline.set_position(fen) && tuned.set_position(fen), "Load position");
-        check(tuned.evaluate() - baseline.evaluate() == (tuned.white_to_move() ? 20 : -20),
+        check(pesto.set_position(fen) && tuned.set_position(fen), "Load position");
+        check(tuned.evaluate() - pesto.evaluate() == (tuned.white_to_move() ? 20 : -20),
               "Material and square changes must mirror and stay local");
     }
     KillerTable table;

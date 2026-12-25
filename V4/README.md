@@ -40,7 +40,7 @@ quit
 
 Run `build/mychess --list-params` for the current default values and inclusive
 bounds as CSV. Start the UCI engine with `build/mychess --params profile.cfg`.
-Without a profile the original defaults apply, including null-move pruning.
+Without a profile V4 uses M4 E208 and enables null-move pruning.
 Each line overrides one integer. Blank lines and # comments are allowed.
 Unknown names, duplicates, invalid numbers and unsafe combinations fail at startup.
 
@@ -73,12 +73,16 @@ C++ callers can construct `Engine` with a `Parameters` value or the result of
 
 ## Neural evaluator
 
-PeSTO remains the default. See the [V4 self-play experiment](bench/selfplay/README.md).
-To use the V2 neural baseline, run
-`build/mychess --params tuning/neural.cfg` or add `neural_eval=1` to
-a profile. This switches static probes, quiescence and the null-move
-evaluation guard together. PeSTO material, square and phase weights only
-affect the default evaluator. Search and move ordering stay the same.
+V4 plays with **M4 E208** by default. Run `build/mychess --params tuning/pesto.cfg`
+to use PeSTO. The profile controls static probes, quiescence and the null-move
+evaluation guard together. Material, square and phase settings apply only to PeSTO.
+
+| Evaluator | Profile | `neural_eval` |
+| --- | --- | ---: |
+| M4 E208 (default) | [208.cfg](tuning/208.cfg) | 3 |
+| PeSTO | [pesto.cfg](tuning/pesto.cfg) | 0 |
+| Run 041 | [neural.cfg](tuning/neural.cfg) | 1 |
+| Run 044 | [044.cfg](tuning/044.cfg) | 2 |
 
 Use `--params tuning/044.cfg` or `neural_eval=2` to select
 [run 044](src/eval/run044.f32), epoch 233 of the 256-epoch run. It adds

@@ -15,9 +15,6 @@
 #define B_ADDR_MASK 0x0000000000001FE0ULL
 
 namespace KMAGICS {
-    inline U64 b_mask[64];
-    inline U64 r_mask[64];
-
     inline U64 b_attacks[5248] = {};
     inline U64 r_attacks[102400] = {};
     inline U64 b_kmask[64];
@@ -136,7 +133,9 @@ namespace KMAGICS {
     }
 
     inline void write_att(Square sq, bool is_b) {
-        U64 mask = is_b ? b_mask[sq] : r_mask[sq];
+        // A blocker on the last square of a ray cannot change its attacks.
+        // Enumerate only the occupancy bits used by the lookup.
+        const U64 mask = is_b ? b_kmask[sq] : r_kmask[sq];
         int cnt = pop_count(mask);
 
         for (U32 i = 0; i < (1U << cnt); i++) {
@@ -149,9 +148,9 @@ namespace KMAGICS {
     inline void init() {
         for (Square i = 0; i < NUM_SQUARES; i++) {
             int rank = 7 - (i >> 3), file = i & 0b111;
-            r_mask[i] = BB_SETS::RANK[rank] ^ BB_SETS::FILE[file];
-            b_mask[i] = BB_SETS::F_DIAGONAL[(7 - rank) + file]
-                      ^ BB_SETS::B_DIAGONAL[(7 - rank) - file + 7];
+            const U64 rook_rays = BB_SETS::RANK[rank] ^ BB_SETS::FILE[file];
+            const U64 bishop_rays = BB_SETS::F_DIAGONAL[(7 - rank) + file]
+                                  ^ BB_SETS::B_DIAGONAL[(7 - rank) - file + 7];
 
             // mask optimization: exclude ends.
             U64 z = 0x007E7E7E7E7E7E00ull;
@@ -160,8 +159,8 @@ namespace KMAGICS {
             z |= xx & BB_SETS::RANK[0] ? BB_SETS::RANK[0] : 0ull;
             z |= xx & BB_SETS::FILE[7] ? BB_SETS::FILE[7] : 0ull;
             z |= xx & BB_SETS::FILE[0] ? BB_SETS::FILE[0] : 0ull;
-            r_kmask[i] = r_mask[i] & z & 0x7EFFFFFFFFFFFF7Eull; // exclude corners
-            b_kmask[i] = b_mask[i] & z;
+            r_kmask[i] = rook_rays & z & 0x7EFFFFFFFFFFFF7Eull; // exclude corners
+            b_kmask[i] = bishop_rays & z;
 
             write_att(i, false);
             write_att(i, true);

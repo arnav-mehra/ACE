@@ -18,6 +18,26 @@ int main() {
     fresh.gen_moves<White, GenType::PSEUDOS>(initial_moves, initial);
     if (!initial.hash || initial_moves.size() != 20) return 1;
 
+    // Include edge blockers omitted during table construction. Compare every
+    // subset of the full rays with a direct walk in the same directions.
+    for (Square sq = 0; sq < NUM_SQUARES; ++sq) {
+        for (bool bishop : {false, true}) {
+            const auto& dirs = bishop ? KMAGICS::BISHOP_DIRS : KMAGICS::ROOK_DIRS;
+            const U64 rays = KMAGICS::get_attacks_from_blockers(sq, 0, dirs);
+            U64 blockers = 0;
+            do {
+                const U64 attacks = bishop ? KMAGICS::get_b_attacks(sq, blockers)
+                                           : KMAGICS::get_r_attacks(sq, blockers);
+                if (attacks != KMAGICS::get_attacks_from_blockers(sq, blockers, dirs)) {
+                    std::cerr << (bishop ? "Bishop" : "Rook") << " attack mismatch on square "
+                              << sq << " with blockers " << blockers << '\n';
+                    return 1;
+                }
+                blockers = (blockers - rays) & rays;
+            } while (blockers);
+        }
+    }
+
     Perft::Stats divide{1, {}};
     Perft::_run<White>(fresh, initial, 1, divide);
     if (divide.move_hist.size() != 20 || divide.move_hist.at("e2e4") != 1) return 1;

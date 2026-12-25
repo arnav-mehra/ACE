@@ -183,7 +183,7 @@ bool Board::can_claim_by_move(Context& ctx) {
     gen_moves<Color, GenType::QUIETS>(quiet, ctx);
     for (int i = 0; i < quiet.size(); ++i) {
         if (!quiet[i].get_reversable()) continue;
-        do_move<Color>(quiet[i], ctx);
+        do_generated_move<Color>(quiet[i], ctx);
         const bool claim = !get_checks<Color>() && history.is_draw();
         undo_move<Color>(quiet[i]);
         if (claim) return true;
@@ -206,7 +206,7 @@ Move Board::first_legal_move(Context& ctx) {
     MoveList moves;
     gen_moves<Color, GenType::PSEUDOS>(moves, ctx);
     for (int i = 0; i < moves.size(); ++i) {
-        do_move<Color>(moves[i], ctx);
+        do_generated_move<Color>(moves[i], ctx);
         const bool legal = !get_checks<Color>();
         undo_move<Color>(moves[i]);
         if (legal) return moves[i];

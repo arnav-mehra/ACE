@@ -106,7 +106,7 @@ MoveScore Search::nega_max(
             std::find(root_moves->begin(), root_moves->end(), move.to_string()) == root_moves->end()) {
             continue;
         }
-        Context new_ctx = b.do_move<Color>(move, ctx);
+        Context new_ctx = b.do_generated_move<Color>(move, ctx);
 
         // filter out illegal moves
         if (b.get_checks<Color>()) {

@@ -39,7 +39,7 @@ I16 Search::quiesce(
     for (int i = 0; i < ml.size(); i++) {
         // do move
         Move& move = ml[i];
-        Context new_ctx = b.do_move<Color>(move, ctx);
+        Context new_ctx = b.do_generated_move<Color>(move, ctx);
 
         // filter out illegal moves
         if (b.get_checks<Color>()) {

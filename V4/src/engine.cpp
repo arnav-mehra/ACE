@@ -37,8 +37,8 @@ bool Engine::play(std::string_view notation) {
         Move& move = list[i];
         if (move.to_string() != notation) continue;
 
-        auto next = white ? position.do_move<White>(move, ctx)
-                          : position.do_move<Black>(move, ctx);
+        auto next = white ? position.do_generated_move<White>(move, ctx)
+                          : position.do_generated_move<Black>(move, ctx);
         if (white ? position.get_checks<White>() : position.get_checks<Black>()) {
             if (white) position.undo_move<White>(move);
             else position.undo_move<Black>(move);

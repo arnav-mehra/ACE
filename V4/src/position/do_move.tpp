@@ -128,8 +128,13 @@ void Board::set_en_passant(Context& ctx, Square target) {
 
 template<class Color>
 Context Board::do_move(Move& m, Context& old_ctx) {
-    // Callers may construct a move directly, without going through gen_moves.
+    // Hand-built moves may lack capture and reversibility information.
     resolve_metadata<Color>(m);
+    return do_generated_move<Color>(m, old_ctx);
+}
+
+template<class Color>
+Context Board::do_generated_move(Move& m, Context& old_ctx) {
     Flag   fg   = m.get_flag();
     Square from = m.get_from();
     Square to   = m.get_to();

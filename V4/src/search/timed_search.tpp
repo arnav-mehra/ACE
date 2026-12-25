@@ -31,7 +31,7 @@ MoveScore Search::run(
         for (int i = 0; i < candidates.size(); ++i) {
             auto move = candidates[i];
             if (std::find(root_moves->begin(), root_moves->end(), move.to_string()) == root_moves->end()) continue;
-            b.do_move<Color>(move, ctx);
+            b.do_generated_move<Color>(move, ctx);
             const bool legal = !b.get_checks<Color>();
             b.undo_move<Color>(move);
             if (legal) {

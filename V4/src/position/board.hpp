@@ -97,6 +97,8 @@ public:
     // do_move.tpp && undo_move.tpp
 
     template<class Color> Context do_move(Move&, Context&);
+    // Requires a move generated for the current position, with its metadata intact.
+    template<class Color> Context do_generated_move(Move&, Context&);
     template<class Color> void undo_move(Move&);
 
     // checks.tpp

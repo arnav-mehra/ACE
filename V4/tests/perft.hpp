@@ -67,7 +67,7 @@ namespace Perft {
         b.gen_moves<Color, GenType::PSEUDOS>(ml, ctx);
         U64 cnt = 0;
         for (int i = 0; i < ml.size(); i++) {
-            Context new_ctx = b.do_move<Color>(ml[i], ctx);
+            Context new_ctx = b.do_generated_move<Color>(ml[i], ctx);
             if (b.get_checks<Color>() == 0ULL) {
                 U64 res = turn ? _run<Black>(b, new_ctx, depth - 1, stats)
                                : _run<White>(b, new_ctx, depth - 1, stats);

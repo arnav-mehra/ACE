@@ -121,3 +121,9 @@ for run, name in [("041-full-quiet-lichess", "huber100"), ("044-quiet-64x4-256",
 See the [tuning guide](tuning/README.md) for a runnable grid search, PeSTO
 fitting, held-out measurements and paired games. The tools save candidate
 profiles separately and never edit the engine's defaults.
+
+## Paired evaluator benchmark
+
+The [paired benchmark](bench/paired/README.md) plays both colors from 1,000
+fixed positions at equal depth, nodes or time and reports scores by position
+type. Another 250 positions are reserved for confirmation.

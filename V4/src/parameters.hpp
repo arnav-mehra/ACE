@@ -9,7 +9,7 @@ struct Parameters {
     int null_move = 1;
     int null_min_depth = 3;
     int null_reduction = 3;
-    int null_margin = 0;
+    int null_margin = -25;
     int null_nested = 1;
     int null_nested_offset = 20;
 

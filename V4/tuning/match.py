@@ -95,7 +95,7 @@ def run(args):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--engine", type=Path, default=HERE.parent / "build" / "mychess")
+    parser.add_argument("--engine", type=Path, default=HERE.parent / "build" / "release" / "mychess")
     parser.add_argument("--base", type=Path)
     parser.add_argument("--candidate", type=Path, required=True)
     parser.add_argument("--openings", type=Path, default=HERE / "openings.csv")

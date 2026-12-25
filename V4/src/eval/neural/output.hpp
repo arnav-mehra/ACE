@@ -1,6 +1,6 @@
 #pragma once
 
-#include "network_input.hpp"
+#include "input.hpp"
 #include "search/score.hpp"
 
 #include <algorithm>

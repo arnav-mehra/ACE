@@ -246,7 +246,7 @@ def tune(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--probe", type=Path, default=HERE.parent / "build" / "tune_probe")
+    parser.add_argument("--probe", type=Path, default=HERE.parent / "build" / "release" / "tune_probe")
     parser.add_argument("--data", type=Path, default=HERE / "sample.csv")
     parser.add_argument("--base", type=Path)
     parser.add_argument("--out", type=Path, required=True)

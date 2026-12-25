@@ -5,27 +5,40 @@ this version with AI assistance from OpenAI Codex, including code changes,
 tests, and documentation. The original V1, V2, and V3 sources remain in
 their own directories.
 
+## Project layout
+
+| Path | Contents |
+| --- | --- |
+| [src/](src/) | C++ engine, board representation, move generation, search and UCI |
+| [src/eval/](src/eval/) | PeSTO, neural interface and [inference code](src/eval/neural/) |
+| [models/](models/) | Verified FP32 exports embedded at build time |
+| [cmake/](cmake/) | Build helpers for model verification and embedding |
+| [tuning/](tuning/) | Engine profiles and parameter sweeps |
+| [bench/](bench/) | Search probes, [paired matches](bench/paired/) and historical results |
+| [tests/](tests/) | C++ regression tests and Python integration tests |
+| `build/` | Local builds, generated includes and experiment output, ignored by Git |
+
 ## Build
 
 Run these commands from V4 with CMake 3.20 or newer and a C++20 compiler.
 
 ```sh
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build --parallel
+cmake -S . -B build/release -DCMAKE_BUILD_TYPE=Release
+cmake --build build/release --parallel
 ```
 
-Run `./build/bench` to search the original V3 benchmark positions. For a
-fixed-depth comparison, run `./build/bench 7`. It prints CSV rows for the
+Run `./build/release/bench` to search the original V3 benchmark positions. For a
+fixed-depth comparison, run `./build/release/bench 7`. It prints CSV rows for the
 seven positions in suite order, using a fresh engine for each. Node counts
 include negamax and quiescence calls across all iterations and retries.
 Times cover search only. The command fails if a search stops short.
 
-Run `ctest --test-dir build --output-on-failure` to check legal move counts
-and board restoration through depth four on four standard positions.
+Run `ctest --test-dir build/release --output-on-failure` to check move generation,
+board restoration, search, evaluation, profiles and UCI behavior.
 
 ## Play
 
-Start `./build/mychess` for the UCI command loop. For a quick check, enter
+Start `./build/release/mychess` for the UCI command loop. For a quick check, enter
 these commands one per line.
 
 ```text
@@ -38,8 +51,8 @@ quit
 
 ## Engine profiles
 
-Run `build/mychess --list-params` for the current default values and inclusive
-bounds as CSV. Start the UCI engine with `build/mychess --params profile.cfg`.
+Run `build/release/mychess --list-params` for the current default values and inclusive
+bounds as CSV. Start the UCI engine with `build/release/mychess --params profile.cfg`.
 Without a profile V4 uses M4 E208 and enables null-move pruning.
 Each line overrides one integer. Blank lines and # comments are allowed.
 Unknown names, duplicates, invalid numbers and unsafe combinations fail at startup.
@@ -73,7 +86,7 @@ C++ callers can construct `Engine` with a `Parameters` value or the result of
 
 ## Neural evaluator
 
-V4 plays with **M4 E208** by default. Run `build/mychess --params tuning/pesto.cfg`
+V4 plays with **M4 E208** by default. Run `build/release/mychess --params tuning/pesto.cfg`
 to use PeSTO. The profile controls static probes, quiescence and the null-move
 evaluation guard together. Material, square and phase settings apply only to PeSTO.
 
@@ -85,12 +98,12 @@ evaluation guard together. Material, square and phase settings apply only to PeS
 | Run 044 | [044.cfg](tuning/044.cfg) | 2 |
 
 Use `--params tuning/044.cfg` or `neural_eval=2` to select
-[run 044](src/eval/run044.f32), epoch 233 of the 256-epoch run. It adds
+[run 044](models/run044.f32), epoch 233 of the 256-epoch run. It adds
 four Leaky ReLU units (negative slope 0.01) before the linear output.
 The checkpoint comes from `model_history/044-quiet-64x4-256/best.npz`.
 
 Use `--params tuning/208.cfg` or `neural_eval=3` for
-[epoch 208](src/eval/epoch208.f32) of run 047's depth-4 continuation.
+[epoch 208](models/epoch208.f32) of run 047's depth-4 continuation.
 Select the endpoint `model_history/053-depth4-208/epoch-208.npz`.
 That directory's `best.npz` is a different checkpoint (epoch 205).
 The 772 inputs describe 12 piece planes and four castling rights
@@ -98,7 +111,7 @@ from the mover's perspective. For Black, V4 reflects the ranks and
 swaps colors and rights. It returns the final score from White's
 perspective. The hidden layers have 64 and 4 units.
 
-The original neural profile selects [run 041](src/eval/huber100.f32) from static-eval-nn
+The original neural profile selects [run 041](models/huber100.f32) from static-eval-nn
 V2 (`model_history/041-full-quiet-lichess/best.npz`, epoch 64, paired Huber 100 cp).
 Training started from random weights. MyChess V4 with PeSTO supplied
 depth-2 targets for 7,058,916 quiet boards from Lichess games and their
@@ -115,25 +128,7 @@ the sums in the original order.
 Neural search caches 8,192 evaluations per engine and checks the full set
 of inputs on every hit. PeSTO search leaves that cache unallocated.
 
-To reproduce all three weight files from the original NumPy checkpoints, run this
-from V4 with the two repositories side by side. The first layer uses input-major
-order. Later layers use one row per output. CMake checks each export hash.
-
-```python
-import numpy as np
-
-for checkpoint, name in [
-    ("041-full-quiet-lichess/best.npz", "huber100"),
-    ("044-quiet-64x4-256/best.npz", "run044"),
-    ("053-depth4-208/epoch-208.npz", "epoch208"),
-]:
-    with np.load(f"../../static-eval-nn/V2/model_history/{checkpoint}") as model:
-        parts = [model["A0"].T, model["b0"], model["A1"], model["b1"]]
-        if "A2" in model:
-            parts.extend([model["A2"], model["b2"]])
-        weights = np.concatenate([part.ravel() for part in parts])
-        weights.astype(">f4").tofile(f"src/eval/{name}.f32")
-```
+See [model exports](models/README.md) for checkpoint paths, layout and export commands.
 
 ## Automated tuning
 

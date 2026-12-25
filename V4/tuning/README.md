@@ -5,16 +5,16 @@ Run the commands below from V4. Use a release build for measurements. Python
 and games also need the Python `chess` package (`python3 -m pip install chess`).
 
 ```sh
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build --parallel
-build/mychess --list-params
+cmake -S . -B build/release -DCMAKE_BUILD_TYPE=Release
+cmake --build build/release --parallel
+build/release/mychess --list-params
 python3 tuning/tune.py --vary aspiration=100,200,300 --vary null_margin=0,50 \
   --depth 4 --objective nodes --max-loss 0.5 --repeats 3 --out build/sweep
-build/mychess --params build/sweep/selected.cfg
+build/release/mychess --params build/sweep/selected.cfg
 ```
 
 The last command starts the UCI engine with the selected settings. Omit
-`--params` to play with stock V4. Supply `--probe build/release/tune_probe`
+`--params` to play with stock V4. Supply `--probe path/to/tune_probe`
 to use a different build directory. Use a fresh output path for every run.
 
 V4 already searches increasing depths and tries the last best move first

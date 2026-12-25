@@ -1,5 +1,5 @@
-#include "network.hpp"
-#include "network_output.hpp"
+#include "eval/network.hpp"
+#include "output.hpp"
 
 #include <bit>
 

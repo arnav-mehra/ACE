@@ -27,6 +27,10 @@ cmake -S . -B build/release -DCMAKE_BUILD_TYPE=Release
 cmake --build build/release --parallel
 ```
 
+Release builds use full LTO on supported Clang toolchains and CMake's
+interprocedural optimization on other supported compilers. Configure with
+`-DMYCHESS_LTO=OFF` to disable it.
+
 Run `./build/release/bench` to search the original V3 benchmark positions. For a
 fixed-depth comparison, run `./build/release/bench 7`. It prints CSV rows for the
 seven positions in suite order, using a fresh engine for each. Node counts

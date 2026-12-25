@@ -78,6 +78,14 @@ class Tuning(unittest.TestCase):
         best = tune.run_probe(PROBE, 1, profile, rows[:2])
         self.assertEqual([int(r["white_cp"]) for r in best], [36, -32])
 
+        # Without the rounding guard, NEON changes these run 044 scores by 1 cp.
+        boundary = [
+            {"fen": "r1bq2k1/pp1p1ppp/8/8/1p6/3B4/PPPK1PPP/R6R b - - 2 15"},
+            {"fen": "rnbqk2r/pp2ppbp/6p1/3n4/3N4/2P4P/PP3PP1/RN1QKB1R w KQkq - 1 8"},
+        ]
+        values = tune.run_probe(PROBE, 0, profile, boundary)
+        self.assertEqual([int(r["white_cp"]) for r in values], [-624, -378])
+
         self.cli("--vary", "neural_eval=1", "--depth", "0")
         self.assertEqual((self.out / "trial-0001.cfg").read_text().strip(), "neural_eval=1")
 

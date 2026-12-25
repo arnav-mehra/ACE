@@ -94,8 +94,9 @@ material variants. Run 041 uses
 output. The engine rounds the full score to the nearest White centipawn.
 The build verifies that every possible output stays below the mate range.
 Inference uses only C++. The engine adds precomputed signed piece rows
-and uses ARM64 NEON for the output layer where available. It repeats
-the sum in the original order if parallel summation could affect rounding.
+and uses ARM64 NEON for run 041's output layer and run 044's four
+second-layer dot products where available. Both paths repeat the sums
+in the original order if parallel summation could affect rounding.
 Neural search caches 8,192 evaluations per engine and checks the full set
 of inputs on every hit. PeSTO search leaves that cache unallocated.
 

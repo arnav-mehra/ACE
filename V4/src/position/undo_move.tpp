@@ -2,10 +2,12 @@ template<class Color>
 void inline Board::undo_regular(Piece pc, Piece capt, Square from, Square to) {
     this->move_piece<Color>(pc, to, from);
 
-    U64 cap_delta = (1ULL << to) * (capt != Piece::NA);
-    this->set_board(to, capt);
-    this->bitboards[(int)capt]           ^= cap_delta;
-    this->bitboards[(int)Color::OPP_ALL] ^= cap_delta;
+    if (capt != Piece::NA) {
+        U64 cap_delta = 1ULL << to;
+        this->set_board(to, capt);
+        this->bitboards[(int)capt]           ^= cap_delta;
+        this->bitboards[(int)Color::OPP_ALL] ^= cap_delta;
+    }
 }
 
 template<class Color, class Castle>

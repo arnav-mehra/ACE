@@ -47,10 +47,12 @@ void inline Board::move_piece(Context& ctx, Piece pc, Square from, Square to) {
 
 template<class Color>
 void inline Board::do_regular(Context& ctx, Piece pc, Piece capt, Square from, Square to) {
-    ctx.toggle_hash_piece(capt, to);
-    U64 to_bit = 1ULL << to;
-    this->bitboards[(int)capt]           &= ~to_bit;
-    this->bitboards[(int)Color::OPP_ALL] &= ~to_bit;
+    if (capt != Piece::NA) {
+        ctx.toggle_hash_piece(capt, to);
+        U64 to_bit = 1ULL << to;
+        this->bitboards[(int)capt]           &= ~to_bit;
+        this->bitboards[(int)Color::OPP_ALL] &= ~to_bit;
+    }
 
     this->move_piece<Color>(ctx, pc, from, to);
     if (pc == Piece(Color::PAWN) && from + 2 * Color::FORWARD == to) {

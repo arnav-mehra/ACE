@@ -1,5 +1,18 @@
 # MyChess V4 self-play
 
+## Neural baseline · Run 041
+
+The neural profile embeds epoch 64 of run 041. Its training set contained
+7,058,916 quiet positions including material variants, labeled independently
+by V4 PeSTO at depth 2. The release build matched all 10,000 rounded test
+predictions and reproduced the experimental build's 306 game records.
+
+At depth 5 the network scored 147 wins, 51 draws and 108 losses against
+PeSTO (56.4%). Both engines played each opening as White and Black. The
+95% bootstrap interval across opening pairs was 51.3–61.4%. The original
+50 openings gave 54.0% and the [additional 103](additional-openings.csv)
+gave 57.5%. Run 037 scored 47.7% across the same 153 openings.
+
 ## Run 037 with optimized inference
 
 We kept the same checkpoint, search settings, opening order and paired
@@ -39,7 +52,7 @@ This sample does not establish an improvement in playing strength.
 
 ## Before optimization · Run 037
 
-The optional evaluator uses epoch 58 of V2 run 037. Training used one
+The optional evaluator used epoch 58 of V2 run 037. Training used one
 million boards from V4 self-play, random continuations and material
 variants scored by V4 PeSTO at depth 2. We removed the ±1,000 cp output
 cap. The release build at `5a6a9ef` agreed with all 3,790 rounded NumPy
@@ -95,13 +108,16 @@ score and node count on each opening.
 ## Replay
 
 From V4 with the Python chess package installed, run the following
-against a release build. Candidate is the neural engine. The current
-profile uses optimized run 037. For the original run 037 build, use
-`870f4d4`. For run 030, use `4f99370`. Timed results vary with load.
+against a release build. The candidate is the neural engine.
 
 ```sh
+cat bench/selfplay/openings.csv > build/run041-openings.csv
+tail -n +2 bench/selfplay/additional-openings.csv >> build/run041-openings.csv
 python3 tuning/match.py --engine build/release/mychess --candidate tuning/neural.cfg \
-  --openings bench/selfplay/openings.csv --depth 5 --out build/run037-depth5
-python3 tuning/match.py --engine build/release/mychess --candidate tuning/neural.cfg \
-  --openings bench/selfplay/openings.csv --movetime-ms 25 --out build/run037-time25
+  --openings build/run041-openings.csv --depth 5 --out build/run041-depth5
 ```
+
+For the historical 50-opening matches use `bench/selfplay/openings.csv`
+alone. Use revision `b1cc6e1` for optimized 037, `870f4d4` for original
+037 or `4f99370` for 030. For the timed tests replace `--depth 5` with
+`--movetime-ms 25` and use a fresh output directory. Timing varies with load.

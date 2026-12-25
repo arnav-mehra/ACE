@@ -74,16 +74,17 @@ C++ callers can construct `Engine` with a `Parameters` value or the result of
 ## Neural evaluator
 
 PeSTO remains the default. See the [V4 self-play experiment](bench/selfplay/README.md).
-To use the experimental V2 network, run
+To use the V2 neural baseline, run
 `build/mychess --params tuning/neural.cfg` or add `neural_eval=1` to
 a profile. This switches static probes, quiescence and the null-move
 evaluation guard together. PeSTO material, square and phase weights only
 affect the default evaluator. Search and move ordering stay the same.
 
-The build embeds [run 037](src/eval/huber100.f32) from static-eval-nn
-V2 (`model_history/037-depth-two-1m/best.npz`, epoch 58, paired Huber 100 cp).
+The build embeds [run 041](src/eval/huber100.f32) from static-eval-nn
+V2 (`model_history/041-full-quiet-lichess/best.npz`, epoch 64, paired Huber 100 cp).
 Training started from random weights. MyChess V4 with PeSTO supplied
-the depth-2 targets for one million training boards. The model uses
+depth-2 targets for 7,058,916 quiet boards from Lichess games and their
+material variants. The model uses
 389 signed inputs, 64 squared clipped ReLU units and a linear
 output. The engine rounds the full score to the nearest White centipawn.
 The build verifies that every possible output stays below the mate range.
@@ -100,7 +101,7 @@ float32 in input-major order. CMake checks the export hash.
 ```python
 import numpy as np
 
-path = "../../static-eval-nn/V2/model_history/037-depth-two-1m/best.npz"
+path = "../../static-eval-nn/V2/model_history/041-full-quiet-lichess/best.npz"
 with np.load(path) as model:
     parts = (model["A0"].T, model["b0"], model["A1"], model["b1"])
     weights = np.concatenate([part.ravel() for part in parts])

@@ -43,6 +43,23 @@ class Tuning(unittest.TestCase):
         with self.assertRaises(ValueError):
             tune.run_probe(PROBE, 1, profile, [{"fen": "invalid"}])
 
+    def test_neural_evaluator(self):
+        profile = ROOT / "neural.cfg"
+        start = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR"
+        rows = [{"fen": f"{start} {flags} -"} for flags in ("w KQkq", "b KQkq", "w Kq", "w -")]
+        rows.append({"fen": "4k3/p7/8/8/8/8/8/7K b - -"})
+        # Run 024 NumPy predictions, rounded to integer White centipawns.
+        values = tune.run_probe(PROBE, 0, profile, rows)
+        self.assertEqual([int(r["white_cp"]) for r in values], [34, -25, 95, 57, -8])
+        self.assertEqual(tune.run_probe(PROBE, 0, None, rows)[0]["white_cp"], "0")
+
+        # All 20 children are quiet for both starting turns. Compare the
+        # negamax result with the best direct prediction over those children.
+        best = tune.run_probe(PROBE, 1, profile, rows[:2])
+        self.assertEqual([int(r["white_cp"]) for r in best], [16, -17])
+        self.cli("--vary", "neural_eval=1", "--depth", "0")
+        self.assertEqual((self.out / "trial-0001.cfg").read_text().strip(), "neural_eval=1")
+
     def test_grid_and_holdout(self):
         self.cli("--vary", "pvs=0,1", "--vary", "null_move=0,1", "--depth", "2", "--repeats", "2")
         report = json.loads((self.out / "results.json").read_text())
@@ -84,6 +101,8 @@ class Tuning(unittest.TestCase):
         for row, actual in zip(rows, tune.run_probe(PROBE, 0, None, rows)):
             score = sum(base[k] * v for k, v in features(row["fen"], base).items())
             self.assertAlmostEqual(int(round(score * 24) / 24), int(actual["white_cp"]))
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.cli("--base", ROOT / "neural.cfg", "--fit-eval", "64", "--depth", "0")
         self.cli("--fit-eval", "64", "--depth", "0")
         profile = self.out / "trial-0001.cfg"
         self.out = self.out.parent / "check"

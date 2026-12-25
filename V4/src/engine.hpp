@@ -8,7 +8,7 @@ class Engine {
 public:
     explicit Engine(const Parameters& settings = {});
     const Parameters& parameters() const { return searcher.parameters(); }
-    I16 evaluate() const { return searcher.evaluate(position); }
+    I16 evaluate() const { return searcher.evaluate(position, ctx, white); }
 
     bool set_position(const std::string& fen);
     bool play(std::string_view notation);

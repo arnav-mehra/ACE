@@ -50,7 +50,7 @@ MoveScore Search::nega_max(
     if (params.null_move && !mate_search && depth >= params.null_min_depth &&
         (params.null_nested || !in_null_search) && !Mate::is_mate(beta)) {
         U64 no_checks = b.get_checks<Color>() == 0ULL;
-        I16 static_eval = (turn ? 1 : -1) * evaluate(b);
+        I16 static_eval = (turn ? 1 : -1) * evaluate(b, ctx, turn);
 
         bool has_piece_req = (
             b.get_bitboard(Color::ALL) != (

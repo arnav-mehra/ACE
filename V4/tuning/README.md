@@ -62,8 +62,9 @@ python3 tuning/tune.py --data tuning/sample.csv --depth 5 \
   --check build/fit/selected.cfg --pairs 2 --out build/check
 ```
 
-Use a larger dataset for serious fitting. Depth 0 measures static PeSTO,
-without searching. For each positive ridge penalty, the fitter uses bounded
+Use a larger dataset for serious fitting. Depth 0 measures the selected static
+evaluator without searching. Use `--vary neural_eval=1` to compare V2 with
+PeSTO. Weight fitting requires a PeSTO baseline. For each positive ridge penalty, the fitter uses bounded
 coordinate descent on training positions to minimize squared error plus a
 penalty on changes to the baseline weights. Larger penalties keep weights
 nearer their starting values. Material and reachable square weights are fit

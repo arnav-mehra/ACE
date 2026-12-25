@@ -8,7 +8,19 @@ add_library(position src/position/board.cpp src/position/fen.cpp)
 target_compile_features(position PUBLIC cxx_std_20)
 target_include_directories(position PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 
-add_library(my_chess src/parameters.cpp src/engine.cpp src/eval/evaluate.cpp src/search/search.cpp)
+# Embed the checkpoint as big-endian float bit patterns. No runtime model path.
+set(network "${CMAKE_CURRENT_SOURCE_DIR}/src/eval/huber100.f32")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${network}")
+file(SHA256 "${network}" network_hash)
+if(NOT network_hash STREQUAL "28a0c1a09a47e65611515b81b559657e0b5bb486943d2abeab3ccfe1c3cec6b2")
+    message(FATAL_ERROR "Unexpected V2 run 024 checkpoint")
+endif()
+file(READ "${network}" weights HEX)
+string(REGEX REPLACE "(........)" "0x\\1u,\n" words "${weights}")
+file(CONFIGURE OUTPUT huber100.inc CONTENT "${words}")
+
+add_library(my_chess src/eval/network.cpp src/parameters.cpp src/engine.cpp src/eval/evaluate.cpp src/search/search.cpp)
+target_include_directories(my_chess PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
 target_link_libraries(my_chess PUBLIC position Threads::Threads)
 
 add_executable(mychess src/main.cpp src/uci/uci.cpp)

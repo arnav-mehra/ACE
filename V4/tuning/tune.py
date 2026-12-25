@@ -58,7 +58,8 @@ def grid(specs, schema, depth):
         name, sep, values = spec.partition("=")
         if not sep or name not in schema or name in axes:
             raise ValueError(f"Unknown, malformed or repeated axis: {spec}")
-        if name in CLOCK or (depth == 0 and not name.startswith(("mg_", "eg_", "phase_"))):
+        static = name == "neural_eval" or name.startswith(("mg_", "eg_", "phase_"))
+        if name in CLOCK or (depth == 0 and not static):
             raise ValueError(f"{name} cannot be tuned with this measurement")
         axes[name] = list(dict.fromkeys(int(x) for x in values.split(",")))
         low, high = int(schema[name]["min"]), int(schema[name]["max"])
@@ -174,6 +175,8 @@ def tune(args):
             {r["name"]: int(r["value"]) for r in run_probe(args.probe, "--list-params", args.check)}
         ]
     elif args.fit_eval:
+        if base["neural_eval"]:
+            raise ValueError("--fit-eval requires a PeSTO baseline")
         from fit import fit
 
         proposals = fit(train, base, schema, args.fit_eval)

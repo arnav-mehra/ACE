@@ -2,6 +2,7 @@
 
 #include "position/board.hpp"
 #include "eval/pesto.hpp"
+#include "eval/network.hpp"
 #include "history.hpp"
 #include "tt.hpp"
 #include "score.hpp"
@@ -52,7 +53,9 @@ public:
     explicit Search(const Parameters& settings = {});
     explicit Search(bool use_tt, SearchMode mode = SearchMode::PVS);
     const Parameters& parameters() const { return params; }
-    I16 evaluate(const Board& board) const { return evaluation.eval(board); }
+    I16 evaluate(const Board& board, const Context& ctx, bool white) const {
+        return params.neural_eval ? Neural::evaluate(board, ctx, white) : evaluation.eval(board);
+    }
 
     void clear_tables();
     SearchStats stats() const;

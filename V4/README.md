@@ -71,6 +71,34 @@ aspiration=150
 C++ callers can construct `Engine` with a `Parameters` value or the result of
 `Parameters::load(path)`. The engine keeps a validated copy across position loads.
 
+## Neural evaluator
+
+PeSTO remains the default. To use the experimental V2 network, run
+`build/mychess --params tuning/neural.cfg` or add `neural_eval=1` to
+a profile. This switches static probes, quiescence and the null-move
+evaluation guard together. PeSTO material, square and phase weights only
+affect the default evaluator. Search and move ordering stay the same.
+
+The build embeds [run 024](src/eval/huber100.f32) from static-eval-nn
+V2 (`model_history/024-linear-huber/best.npz`, epoch 99, Huber 100 cp).
+It uses 389 signed inputs, 64 squared clipped ReLU units and a linear
+output. The engine converts the score to White centipawns, clips to
+±1,000 and rounds to the nearest integer. Inference uses only C++.
+
+To reproduce the binary from the original NumPy checkpoint, run this
+from V4 with the two repositories side by side. The weights use big-endian
+float32 in input-major order. CMake checks the export hash.
+
+```python
+import numpy as np
+
+path = "../../static-eval-nn/V2/model_history/024-linear-huber/best.npz"
+with np.load(path) as model:
+    parts = (model["A0"].T, model["b0"], model["A1"], model["b1"])
+    weights = np.concatenate([part.ravel() for part in parts])
+    weights.astype(">f4").tofile("src/eval/huber100.f32")
+```
+
 ## Automated tuning
 
 See the [tuning guide](tuning/README.md) for a runnable grid search, PeSTO

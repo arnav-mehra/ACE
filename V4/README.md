@@ -73,7 +73,8 @@ C++ callers can construct `Engine` with a `Parameters` value or the result of
 
 ## Neural evaluator
 
-PeSTO remains the default. To use the experimental V2 network, run
+PeSTO remains the default after winning both [paired matches](bench/neural/README.md).
+To use the experimental V2 network, run
 `build/mychess --params tuning/neural.cfg` or add `neural_eval=1` to
 a profile. This switches static probes, quiescence and the null-move
 evaluation guard together. PeSTO material, square and phase weights only

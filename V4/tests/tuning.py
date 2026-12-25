@@ -48,15 +48,15 @@ class Tuning(unittest.TestCase):
         start = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR"
         rows = [{"fen": f"{start} {flags} -"} for flags in ("w KQkq", "b KQkq", "w Kq", "w -")]
         rows.append({"fen": "4k3/p7/8/8/8/8/8/7K b - -"})
-        # Run 024 NumPy predictions, rounded to integer White centipawns.
+        # Run 029 NumPy predictions, rounded to integer White centipawns.
         values = tune.run_probe(PROBE, 0, profile, rows)
-        self.assertEqual([int(r["white_cp"]) for r in values], [34, -25, 95, 57, -8])
+        self.assertEqual([int(r["white_cp"]) for r in values], [40, -52, 69, -4, -142])
         self.assertEqual(tune.run_probe(PROBE, 0, None, rows)[0]["white_cp"], "0")
 
         # All 20 children are quiet for both starting turns. Compare the
         # negamax result with the best direct prediction over those children.
         best = tune.run_probe(PROBE, 1, profile, rows[:2])
-        self.assertEqual([int(r["white_cp"]) for r in best], [16, -17])
+        self.assertEqual([int(r["white_cp"]) for r in best], [20, -27])
         self.cli("--vary", "neural_eval=1", "--depth", "0")
         self.assertEqual((self.out / "trial-0001.cfg").read_text().strip(), "neural_eval=1")
 

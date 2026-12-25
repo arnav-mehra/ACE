@@ -141,7 +141,7 @@ void Board::gen_castle(MoveList& moves, Context& ctx) {
 // GENS
 
 template<class Color, GenType Gn>
-void Board::gen_moves(MoveList& moves, Context& ctx) {
+void Board::gen_moves(MoveList& moves, Context& ctx, const KingSafety* safety) {
     constexpr bool captures_only = Gn == GenType::CAPTURES || Gn == GenType::TACTICAL;
     U64 filter = captures_only           ? this->get_bitboard(Color::OPP_ALL)
                : Gn == GenType::QUIETS   ? this->get_unocc()
@@ -157,7 +157,7 @@ void Board::gen_moves(MoveList& moves, Context& ctx) {
     this->gen_piece_moves<Color, (Piece)Color::KING  >(moves, filter);
 
     if constexpr (Gn == GenType::QUIETS || Gn == GenType::PSEUDOS) {
-        if (this->get_checks<Color>() == 0ULL) {
+        if (safety ? !safety->in_check : !get_checks<Color>()) {
             this->gen_castle<Color, typename Color::OO >(moves, ctx);
             this->gen_castle<Color, typename Color::OOO>(moves, ctx);
         }
@@ -191,11 +191,11 @@ bool Board::can_claim_by_move(Context& ctx) {
 }
 
 template<class Color>
-bool Board::has_legal_move(Context& ctx) {
+bool Board::has_legal_move(Context& ctx, KingSafety safety) {
     // An unpinned pawn with an empty square ahead rules out stalemate.
     // This avoids generating every quiet move at most search leaves.
     const U64 pushers = get_bitboard(Color::PAWN) & shift<Color::BACKWARD>(get_unocc());
-    if (pushers && !get_checks<Color>() && (pushers & ~get_pins<Color>())) return true;
+    if (pushers & ~safety.sensitive) return true;
 
     return first_legal_move<Color>(ctx).get_raw() != 0;
 }

@@ -87,12 +87,27 @@ public:
     void print() const;
     template<class> Flag derive_flag(Square from, Square to);
 
+    // Valid only for moves generated from this parent position.
+    struct KingSafety {
+        bool in_check;
+        U64 sensitive;
+
+        bool needs_check(Move move) const {
+            return move.get_flag() != Flag::REGULAR || (move.get_from_bit() & sensitive);
+        }
+    };
+
+    template<class Color> KingSafety king_safety();
+
     // movegen.tpp
 
     template<class Color> bool can_claim_by_move(Context&);
     template<class Color> Move first_legal_move(Context&);
-    template<class Color> bool has_legal_move(Context&);
-    template<class Color, GenType> void gen_moves(MoveList&, Context&);
+    template<class Color> bool has_legal_move(Context& ctx) {
+        return has_legal_move<Color>(ctx, king_safety<Color>());
+    }
+    template<class Color> bool has_legal_move(Context&, KingSafety);
+    template<class Color, GenType> void gen_moves(MoveList&, Context&, const KingSafety* = nullptr);
 
     // do_move.tpp && undo_move.tpp
 

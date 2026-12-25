@@ -46,11 +46,12 @@ MoveScore Search::nega_max(
         priority_move = hit.move;
     }
 
+    const auto safety = b.king_safety<Color>();
+
     // Null-Move Heuristic
 
     if (params.null_move && !mate_search && depth >= params.null_min_depth &&
         (params.null_nested || !in_null_search) && !Mate::is_mate(beta)) {
-        U64 no_checks = b.get_checks<Color>() == 0ULL;
         I16 static_eval = (turn ? 1 : -1) * evaluate_node(b, ctx, turn);
 
         bool has_piece_req = (
@@ -61,7 +62,7 @@ MoveScore Search::nega_max(
         );
         bool has_static_req = static_eval > beta + params.null_margin;
 
-        if (has_piece_req & no_checks & has_static_req) {
+        if (has_piece_req && !safety.in_check && has_static_req) {
             int bound = (int)beta - (in_null_search ? params.null_nested_offset : 0);
             I16 b1 = (I16)std::clamp(-bound, -SCORE_INF, SCORE_INF);
             I16 b2 = (I16)std::clamp(1 - bound, -SCORE_INF, SCORE_INF);
@@ -83,7 +84,7 @@ MoveScore Search::nega_max(
 
             if (null_best.score >= beta) {
                 // A pass cannot establish a lower bound in stalemate.
-                if (!b.has_legal_move<Color>(ctx)) return { Move(), 0 };
+                if (!b.has_legal_move<Color>(ctx, safety)) return { Move(), 0 };
                 counters.null_cutoffs++;
                 return { Move(), beta }; // eval after not moving
             }
@@ -93,7 +94,7 @@ MoveScore Search::nega_max(
     // Tests Moves.
 
     MoveList ml;
-    MoveOrdering::generate<Color, GenType::PSEUDOS>(params, killers, b, ml, ctx, priority_move, depth);
+    MoveOrdering::generate<Color, GenType::PSEUDOS>(params, killers, b, ml, ctx, safety, priority_move, depth);
     if (root_order) root_order->apply(ml, priority_move);
 
     MoveScore best = { Move(), -SCORE_INF };
@@ -109,7 +110,7 @@ MoveScore Search::nega_max(
         Context new_ctx = b.do_generated_move<Color>(move, ctx);
 
         // filter out illegal moves
-        if (b.get_checks<Color>()) {
+        if (safety.needs_check(move) && b.get_checks<Color>()) {
             b.undo_move<Color>(move);
             continue;
         }
@@ -151,7 +152,7 @@ MoveScore Search::nega_max(
     // Checkmate or Stalemate.
 
     if (legal_move_count == 0) {
-        I16 score = b.get_checks<Color>() ? Mate::mated_at(ply) : 0;
+        I16 score = safety.in_check ? Mate::mated_at(ply) : 0;
         return { Move(), score };
     }
 

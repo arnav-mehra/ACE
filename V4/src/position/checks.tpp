@@ -69,6 +69,14 @@ U64 Board::get_pins() {
 }
 
 template<class Color>
+Board::KingSafety Board::king_safety() {
+    // Outside check, a regular move can only expose our king by moving
+    // the king itself or uncovering a sliding attack along an absolute pin.
+    if (get_checks<Color>()) return {true, ~0ULL};
+    return {false, get_bitboard(Color::KING) | get_pins<Color>()};
+}
+
+template<class Color>
 U64 Board::get_check_blocks(U64 checks) {
     Square king = lsb(this->get_bitboard(Color::KING));
     Square check = lsb(checks);

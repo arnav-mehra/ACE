@@ -38,6 +38,35 @@ int main() {
         }
     }
 
+    const auto initial_safety = fresh.king_safety<White>();
+    for (int i = 0; i < initial_moves.size(); ++i) {
+        if (initial_safety.needs_check(initial_moves[i])) return 1;
+    }
+
+    // Check the fast path against the full legality test, including a pin,
+    // an evasion, castling, en passant and promotion.
+    for (const char* fen : {
+        "k3r3/8/8/8/8/8/4R3/4K3 w - - 0 1",
+        "k3r3/8/8/8/8/8/3R4/4K3 w - - 0 1",
+        "4k3/8/8/8/8/8/8/R3K2R w KQ - 0 1",
+        "4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 2",
+        "7k/P7/8/8/8/8/8/7K w - - 0 1",
+    }) {
+        Board board;
+        auto ctx = board.from_fen(fen, white);
+        auto safety = board.king_safety<White>();
+        MoveList moves;
+        board.gen_moves<White, GenType::PSEUDOS>(moves, ctx);
+        for (int i = 0; i < moves.size(); ++i) {
+            Move move = moves[i];
+            const bool verify = safety.needs_check(move);
+            if ((move.get_flag() != Flag::REGULAR || safety.in_check) && !verify) return 1;
+            board.do_generated_move<White>(move, ctx);
+            if (!verify && board.get_checks<White>()) return 1;
+            board.undo_move<White>(move);
+        }
+    }
+
     Perft::Stats divide{1, {}};
     Perft::_run<White>(fresh, initial, 1, divide);
     if (divide.move_hist.size() != 20 || divide.move_hist.at("e2e4") != 1) return 1;

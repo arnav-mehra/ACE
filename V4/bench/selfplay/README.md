@@ -1,6 +1,43 @@
 # MyChess V4 self-play
 
-## Uncapped neural profile · Run 037
+## Run 037 with optimized inference
+
+We kept the same checkpoint, search settings, opening order and paired
+match protocol. On Apple M5 Pro, V4 commit `c97f346` precomputes signed
+feature rows and uses ARM64 NEON for the output layer. It falls back to
+the original summation order near rounding boundaries. Each neural
+searcher allocates a 544 KiB score cache on first use. A lookup compares
+the full piece placement, castling rights and side to move.
+
+| Measurement | Before | Optimized | Less time |
+|---|---:|---:|---:|
+| Uncached inference per board | 77.09 ns | 53.02 ns | 31.2% |
+| Depth 5 across 50 opening positions | 199.53 ms | 162.32 ms | 18.6% |
+| Neural move during depth-5 play | 6.66 ms | 6.07 ms | 8.8% |
+
+The first row uses the median of 21 batches of ten passes over 3,790
+parsed boards. The second uses the median of six passes through
+`tune_probe 5 tuning/neural.cfg`, summing engine time across the 50 FENs
+in `openings.csv`. We alternated binary order for both comparisons.
+The third row averages UCI round trips over all 6,231 neural moves
+in the depth-5 games. PeSTO averaged 5.18 ms in the new match.
+
+All 1,007,778 static scores matched the previous release. Depth-5 moves,
+scores and node counts matched on all 50 openings. The 100 depth-5 PGNs
+were identical. We replayed both sets of games to check legality, endings
+and results.
+
+| Limit | Neural wins | Draws | PeSTO wins | Neural score | Pairs won / tied / lost |
+|---|---:|---:|---:|---:|---:|
+| Depth 5 | 42 | 13 | 45 | 48.5% | 14 / 21 / 15 |
+| 25 ms per move | 36 | 11 | 53 | 41.5% | 10 / 21 / 19 |
+
+At 25 ms per move the optimized network averaged depth 6.50 and PeSTO
+6.57. The timed score rose by one percentage point. A paired bootstrap
+of the change over 50 openings gave a 95% interval of −10 to +12 points.
+This sample does not establish an improvement in playing strength.
+
+## Before optimization · Run 037
 
 The optional evaluator uses epoch 58 of V2 run 037. Training used one
 million boards from V4 self-play, random continuations and material
@@ -59,8 +96,8 @@ score and node count on each opening.
 
 From V4 with the Python chess package installed, run the following
 against a release build. Candidate is the neural engine. The current
-profile runs 037. To reproduce run 030, build commit `4f99370` instead. Timed results
-can vary with load.
+profile uses optimized run 037. For the original run 037 build, use
+`870f4d4`. For run 030, use `4f99370`. Timed results vary with load.
 
 ```sh
 python3 tuning/match.py --engine build/release/mychess --candidate tuning/neural.cfg \

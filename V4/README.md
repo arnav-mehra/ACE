@@ -87,7 +87,11 @@ the depth-2 targets for one million training boards. The model uses
 389 signed inputs, 64 squared clipped ReLU units and a linear
 output. The engine rounds the full score to the nearest White centipawn.
 The build verifies that every possible output stays below the mate range.
-Inference uses only C++.
+Inference uses only C++. The engine adds precomputed signed piece rows
+and uses ARM64 NEON for the output layer where available. It repeats
+the sum in the original order if parallel summation could affect rounding.
+Neural search caches 8,192 evaluations per engine and checks the full set
+of inputs on every hit. PeSTO search leaves that cache unallocated.
 
 To reproduce the binary from the original NumPy checkpoint, run this
 from V4 with the two repositories side by side. The weights use big-endian

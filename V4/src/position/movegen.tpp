@@ -18,12 +18,12 @@ void Board::gen_pawn_moves(MoveList &moves, Context& ctx, U64 filter) {
         while (singles) {
             Square to = pop_lsb(singles);
             Square from = to - Color::FORWARD;
-            moves.add(Move::make<Flag::REGULAR>(from, to));
+            moves.add(Move::make<Flag::REGULAR>(from, to), Piece::NA, false);
         }
         while (doubles) {
             Square to = pop_lsb(doubles);
             Square from = to - 2 * Color::FORWARD;
-            moves.add(Move::make<Flag::REGULAR>(from, to));
+            moves.add(Move::make<Flag::REGULAR>(from, to), Piece::NA, false);
         }
     }
 
@@ -47,12 +47,12 @@ void Board::gen_pawn_moves(MoveList &moves, Context& ctx, U64 filter) {
         while (left_caps) {
             Square to = pop_lsb(left_caps);
             Square from = to - (Square)Color::FORWARD_LEFT;
-            moves.add(Move::make<Flag::REGULAR>(from, to));
+            moves.add(Move::make<Flag::REGULAR>(from, to), get_board(to), false);
         }
         while (right_caps) {
             Square to = pop_lsb(right_caps);
             Square from = to - (Square)Color::FORWARD_RIGHT;
-            moves.add(Move::make<Flag::REGULAR>(from, to));
+            moves.add(Move::make<Flag::REGULAR>(from, to), get_board(to), false);
         }
 
         U64 left_cap_promos  = shift<(int)Color::FORWARD_LEFT >(promo_pawns) & non_right_opp;
@@ -61,12 +61,12 @@ void Board::gen_pawn_moves(MoveList &moves, Context& ctx, U64 filter) {
         while (left_cap_promos) {
             Square to = pop_lsb(left_cap_promos);
             Square from = to - (Square)Color::FORWARD_LEFT;
-            moves.add_promos<Color>(from, to);
+            moves.add_promos<Color>(from, to, get_board(to));
         }
         while (right_cap_promos) {
             Square to = pop_lsb(right_cap_promos);
             Square from = to - (Square)Color::FORWARD_RIGHT;
-            moves.add_promos<Color>(from, to);
+            moves.add_promos<Color>(from, to, get_board(to));
         }
 
         if (ctx.en_passant) {
@@ -78,7 +78,7 @@ void Board::gen_pawn_moves(MoveList &moves, Context& ctx, U64 filter) {
             while (attackers) {
                 U64 from = pop_lsb(attackers);
                 U64 to = ctx.en_passant;
-                moves.add(Move::make<Flag::EN_PASSANT>(from, to));
+                moves.add(Move::make<Flag::EN_PASSANT>(from, to), Piece(Color::OPP_PAWN), false);
             }
         }
     }
@@ -103,7 +103,8 @@ void Board::_gen_piece_moves(MoveList &moves, U64 filter, Square from_sq) {
     U64 to_bb = attacks & filter;
     while (to_bb) {
         Square to_sq = pop_lsb(to_bb);
-        moves.add(Move::make<Flag::REGULAR>(from_sq, to_sq));
+        const Piece captured = get_board(to_sq);
+        moves.add(Move::make<Flag::REGULAR>(from_sq, to_sq), captured, captured == Piece::NA);
     }
 }
 
@@ -161,8 +162,6 @@ void Board::gen_moves(MoveList& moves, Context& ctx) {
             this->gen_castle<Color, typename Color::OOO>(moves, ctx);
         }
     }
-
-    for (int i = 0; i < moves.size(); ++i) resolve_metadata<Color>(moves[i]);
 }
 
 template<class Color>

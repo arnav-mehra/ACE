@@ -35,10 +35,14 @@ public:
     int size() const { return cnt; }
 
     void add(Move m);
+    void add(Move m, Piece captured, bool reversible) {
+        m.set_metadata(captured, reversible);
+        add(m);
+    }
     template<class Castle>
     void add_castle(bool can_castle);
     template<class Color>
-    void add_promos(Square from, Square to);
+    void add_promos(Square from, Square to, Piece captured = Piece::NA);
 
     void sort();
 
@@ -69,15 +73,14 @@ inline void MoveList::add(Move m) {
 
 template<class Castle>
 inline void MoveList::add_castle(bool can_castle) {
-    if (can_castle) add(Move::make<Flag::CASTLE>(Castle::KING_PRE, Castle::KING_POST));
+    if (can_castle) add(Move::make<Flag::CASTLE>(Castle::KING_PRE, Castle::KING_POST), Piece::NA, true);
 }
 
 template<class Color>
-inline void MoveList::add_promos(Square from, Square to) {
-    this->add(Move::make<Flag::QUEEN_PROMO >(from, to));
-    this->add(Move::make<Flag::ROOK_PROMO  >(from, to));
-    this->add(Move::make<Flag::BISHOP_PROMO>(from, to));
-    this->add(Move::make<Flag::KNIGHT_PROMO>(from, to));
+inline void MoveList::add_promos(Square from, Square to, Piece captured) {
+    for (Flag flag : {Flag::QUEEN_PROMO, Flag::ROOK_PROMO, Flag::BISHOP_PROMO, Flag::KNIGHT_PROMO}) {
+        add(Move(from, to, flag), captured, false);
+    }
 }
 
 inline void MoveList::print() {

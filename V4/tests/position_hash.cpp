@@ -69,6 +69,21 @@ int main() {
 
     Board board;
     bool white;
+    // The fast path must agree with metadata resolved from the board, including
+    // captures away from the destination and moves that reset the draw clock.
+    for (auto fen : {"startpos", castles, "1r5k/P7/8/8/8/8/8/7K w - - 0 1",
+                     "4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 2"}) {
+        auto position = board.from_fen(fen, white);
+        MoveList moves;
+        board.gen_moves<White, GenType::PSEUDOS>(moves, position);
+        for (int i = 0; i < moves.size(); ++i) {
+            Move raw(moves[i].get_from(), moves[i].get_to(), moves[i].get_flag());
+            board.do_move<White>(raw, position);
+            check(raw == moves[i], "generated move metadata");
+            board.undo_move<White>(raw);
+        }
+    }
+
     auto ctx = board.from_fen("startpos", white);
     auto before = board;
     for (auto move : {Move(52, 36, Flag::REGULAR), Move(62, 45, Flag::REGULAR)}) {

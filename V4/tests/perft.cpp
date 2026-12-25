@@ -61,6 +61,7 @@ int main() {
     list.add_promos<White>(8, 0);
     list.add_castle<White::OO>(true);
     if (list.size() != 220 || list[219].get_flag() != Flag::CASTLE) return 1;
+    list[215].set_score(1);
     list.sort();
     if (list[0].get_flag() != Flag::QUEEN_PROMO || list[219].get_raw() != 1) return 1;
     MoveList transferred(std::move(list));

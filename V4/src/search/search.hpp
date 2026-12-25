@@ -56,7 +56,7 @@ public:
     explicit Search(bool use_tt, SearchMode mode = SearchMode::PVS);
     const Parameters& parameters() const { return params; }
     I16 evaluate(const Board& board, const Context& ctx, bool white) const {
-        return params.neural_eval ? Neural::evaluate(board, ctx, white) : evaluation.eval(board);
+        return params.neural_eval ? neural_cache.uncached(board, ctx, white) : evaluation.eval(board);
     }
 
     void clear_tables();

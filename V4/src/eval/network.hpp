@@ -9,6 +9,8 @@ namespace Neural {
     // Static centipawns from White's perspective, as for PeSTO.
     I16 evaluate(const Board& board, const Context& ctx, bool white);
 
+    I16 evaluate044(const Board& board, const Context& ctx, bool white);
+
     // One lazy cache per searcher. Static scores only depend on the 389
     // inputs, so they remain valid across searches with the same network.
     class Cache {
@@ -20,7 +22,14 @@ namespace Neural {
         };
         std::vector<Entry> entries;
 
+        using Evaluator = decltype(&Neural::evaluate);
+        Evaluator predict;
+
     public:
+        explicit Cache(Evaluator evaluator = Neural::evaluate) : predict(evaluator) {}
+        I16 uncached(const Board& board, const Context& ctx, bool white) const {
+            return predict(board, ctx, white);
+        }
         I16 evaluate(const Board&, const Context&, bool white);
     };
 }

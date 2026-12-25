@@ -41,7 +41,7 @@ struct Parameters {
     int reserve_ms = 100;
     int poll_bits = 8;
 
-    int neural_eval = 0;
+    int neural_eval = 0; // 0 PeSTO, 1 run 041, 2 run 044
     int phase[6] = {0, 1, 1, 2, 4, 0};
     int phase_max = 24;
     int material[2][6] = {{82, 337, 365, 477, 1025, 0}, {94, 281, 297, 512, 936, 0}};

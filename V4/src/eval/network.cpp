@@ -1,4 +1,5 @@
 #include "network.hpp"
+#include "network_input.hpp"
 #include "search/score.hpp"
 
 #include <algorithm>
@@ -13,9 +14,7 @@
 #endif
 
 namespace {
-constexpr int width = 64;
-constexpr int inputs = 389;
-constexpr int hidden_bias = inputs * width;
+using namespace Neural::Input;
 constexpr int output = hidden_bias + width;
 constexpr int intercept = output + width;
 
@@ -25,7 +24,6 @@ constexpr std::uint32_t bits[] = {
 };
 static_assert(std::size(bits) == intercept + 1);
 constexpr auto weights = std::bit_cast<std::array<float, std::size(bits)>>(bits);
-constexpr float centipawns = 100.f / 0.9f;
 
 // Each hidden activation is in [0, 1]. Even the sum of absolute output
 // weights and bias must stay clear of the reserved mate scores.
@@ -36,21 +34,6 @@ constexpr double output_bound = [] {
     return bound * centipawns;
 }();
 static_assert(output_bound < Mate::threshold - 1);
-
-// Translate V4's a8-first piece codes into signed a1-first input rows once.
-// Preserve the order of additions when accumulating a position.
-using Hidden = std::array<float, width>;
-alignas(64) constexpr auto rows = [] {
-    std::array<Hidden, 12 * 64> table{};
-    for (int pc = 0; pc < 12; ++pc) {
-        for (int sq = 0; sq < 64; ++sq) {
-            const int input = 64 * (pc % 6) + (sq ^ 56);
-            for (int i = 0; i < width; ++i)
-                table[64 * pc + sq][i] = (pc < 6 ? 1.f : -1.f) * weights[input * width + i];
-        }
-    }
-    return table;
-}();
 
 #if defined(__aarch64__) && defined(__ARM_NEON)
 float parallel_score(const Hidden& h) {
@@ -75,19 +58,7 @@ float parallel_score(const Hidden& h) {
 }
 
 I16 Neural::evaluate(const Board& board, const Context& ctx, bool white) {
-    Hidden h;
-    std::copy_n(weights.data() + hidden_bias, width, h.begin());
-    auto add = [&](const float* row) {
-        for (int i = 0; i < width; ++i) h[i] += row[i];
-    };
-    for (U64 occ = board.get_occ(); occ;) {
-        const int sq = pop_lsb(occ);
-        const int pc = int(board.get_board(sq));
-        add(rows[64 * pc + sq].data());
-    }
-    for (int i = 0; i < 4; ++i)
-        if (ctx.rights & (1 << i)) add(weights.data() + (384 + i) * width);
-    if (white) add(weights.data() + 388 * width);
+    const Hidden h = Input::accumulate<weights>(board, ctx, white);
 
 #if defined(__aarch64__) && defined(__ARM_NEON)
     // Reordering float sums can affect rounding near half-centipawns. Bound
@@ -118,7 +89,7 @@ I16 Neural::Cache::evaluate(const Board& board, const Context& ctx, bool white) 
     if (entry.rights == ctx.rights && entry.white == white && entry.pieces == pieces)
         return entry.score;
 
-    const I16 score = Neural::evaluate(board, ctx, white);
+    const I16 score = uncached(board, ctx, white);
     entry = {pieces, score, ctx.rights, white};
     return score;
 }

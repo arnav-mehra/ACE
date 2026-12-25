@@ -71,6 +71,13 @@ class Tuning(unittest.TestCase):
         # negamax result with the best direct prediction over those children.
         best = tune.run_probe(PROBE, 1, profile, rows[:2])
         self.assertEqual([int(r["white_cp"]) for r in best], [36, -25])
+        # Run 044 uses a second hidden layer and a separate cache per engine.
+        profile = ROOT / "044.cfg"
+        values = tune.run_probe(PROBE, 0, profile, rows)
+        self.assertEqual([int(r["white_cp"]) for r in values], [7, -1, 11, 1, -125, 1488, -1496])
+        best = tune.run_probe(PROBE, 1, profile, rows[:2])
+        self.assertEqual([int(r["white_cp"]) for r in best], [36, -32])
+
         self.cli("--vary", "neural_eval=1", "--depth", "0")
         self.assertEqual((self.out / "trial-0001.cfg").read_text().strip(), "neural_eval=1")
 

@@ -80,11 +80,16 @@ a profile. This switches static probes, quiescence and the null-move
 evaluation guard together. PeSTO material, square and phase weights only
 affect the default evaluator. Search and move ordering stay the same.
 
-The build embeds [run 041](src/eval/huber100.f32) from static-eval-nn
+Use `--params tuning/044.cfg` or `neural_eval=2` to select
+[run 044](src/eval/run044.f32), epoch 233 of the 256-epoch run. It adds
+four Leaky ReLU units (negative slope 0.01) before the linear output.
+The checkpoint comes from `model_history/044-quiet-64x4-256/best.npz`.
+
+The original neural profile still selects [run 041](src/eval/huber100.f32) from static-eval-nn
 V2 (`model_history/041-full-quiet-lichess/best.npz`, epoch 64, paired Huber 100 cp).
 Training started from random weights. MyChess V4 with PeSTO supplied
 depth-2 targets for 7,058,916 quiet boards from Lichess games and their
-material variants. The model uses
+material variants. Run 041 uses
 389 signed inputs, 64 squared clipped ReLU units and a linear
 output. The engine rounds the full score to the nearest White centipawn.
 The build verifies that every possible output stays below the mate range.
@@ -94,18 +99,20 @@ the sum in the original order if parallel summation could affect rounding.
 Neural search caches 8,192 evaluations per engine and checks the full set
 of inputs on every hit. PeSTO search leaves that cache unallocated.
 
-To reproduce the binary from the original NumPy checkpoint, run this
-from V4 with the two repositories side by side. The weights use big-endian
-float32 in input-major order. CMake checks the export hash.
+To reproduce both binaries from the original NumPy checkpoints, run this
+from V4 with the two repositories side by side. The first layer uses input-major
+order. Later layers use one row per output. CMake checks each export hash.
 
 ```python
 import numpy as np
 
-path = "../../static-eval-nn/V2/model_history/041-full-quiet-lichess/best.npz"
-with np.load(path) as model:
-    parts = (model["A0"].T, model["b0"], model["A1"], model["b1"])
-    weights = np.concatenate([part.ravel() for part in parts])
-    weights.astype(">f4").tofile("src/eval/huber100.f32")
+for run, name in [("041-full-quiet-lichess", "huber100"), ("044-quiet-64x4-256", "run044")]:
+    with np.load(f"../../static-eval-nn/V2/model_history/{run}/best.npz") as model:
+        parts = [model["A0"].T, model["b0"], model["A1"], model["b1"]]
+        if "A2" in model:
+            parts.extend([model["A2"], model["b2"]])
+        weights = np.concatenate([part.ravel() for part in parts])
+        weights.astype(">f4").tofile(f"src/eval/{name}.f32")
 ```
 
 ## Automated tuning

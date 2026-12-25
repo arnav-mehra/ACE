@@ -19,7 +19,7 @@ void check(bool ok, const char* message) {
 int main() {
     for (auto text : {"typo=1", "null_move=2", "neural_eval=2", "killers=0\nkillers=1", "tt_bits=-1",
                       "pvs=1x", "history_power", "mg_pawn_a1=2", "null_reduction=4",
-                      "phase_max=0", "killer_slots=5", "poll_bits=32"}) {
+                      "phase_max=0", "killer_slots=5", "poll_bits=32", "root_node_order=2"}) {
         try {
             read(text);
             std::cerr << "Accepted invalid profile " << text << '\n';
@@ -30,6 +30,8 @@ int main() {
                   "killers=0\nkiller_slots=4\naspiration=0\neg_pawn=104\neg_pawn_a2=23\n"
                   "moves_to_go=10\nincrement_percent=50\n");
     Engine tuned(p), baseline;
+    check(!baseline.parameters().root_node_order && read("root_node_order=1").root_node_order,
+          "Root node ordering must be opt-in");
     p.null_move = 1;
     check(!tuned.parameters().null_move, "Settings must be copied at construction");
     check(std::abs(p.budget(60, 2) - 7.0) < 1e-9, "Custom clock budget");

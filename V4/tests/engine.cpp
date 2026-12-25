@@ -3,7 +3,73 @@
 #include "search/order.hpp"
 #include <iostream>
 
+namespace {
+bool check_root_order() {
+    RootMoveOrder costs;
+    Move best(62, 45, Flag::REGULAR);
+    Move quick(57, 42, Flag::REGULAR);
+    Move queen(8, 0, Flag::QUEEN_PROMO);
+    Move rook(8, 0, Flag::ROOK_PROMO);
+    MoveList list;
+    for (Move m : {best, quick, rook, queen}) list.add(m);
+
+    auto at = [&](int index, Move move) {
+        return list[index].get_masked() == move.get_masked();
+    };
+
+    // Two aspiration attempts must not change the order until completed.
+    costs.record(queen, 6);
+    costs.record(queen, 6);
+    costs.record(quick, 10);
+    costs.record(rook, 10);
+    costs.record(best, 1);
+    costs.apply(list, best);
+    if (!at(1, quick) || !at(3, queen)) return false;
+
+    costs.complete_iteration();
+    list[0].set_score(MoveOrdering::MAX_SCORE);
+    list[3].set_score(1);
+    costs.apply(list, best);
+    if (!at(0, best) || !at(1, queen) || !at(2, quick) || !at(3, rook)) return false;
+
+    // Discard older costs and allow the priority switch to be disabled.
+    costs.record(rook, 2);
+    costs.complete_iteration();
+    costs.apply(list, {});
+    return at(0, rook);
+}
+} // namespace
+
 int main() {
+    if (!check_root_order()) {
+        std::cerr << "Root subtree ordering, tie-break or move identity failed\n";
+        return 1;
+    }
+    Parameters by_nodes;
+    by_nodes.root_node_order = 1;
+    // Exercise the switch through the search loop without fixing an exact node count.
+    {
+        Engine ordinary, reordered(by_nodes);
+        SearchLimits limits;
+        limits.depth = 4;
+        const auto base = ordinary.search(limits);
+        const auto candidate = reordered.search(limits);
+        if (base.score != candidate.score ||
+            ordinary.stats().negamax_nodes == reordered.stats().negamax_nodes) {
+            std::cerr << "Expected a different search tree with the same start position score\n";
+            return 1;
+        }
+    }
+    by_nodes.aspiration = 1;
+    Engine ordered(by_nodes);
+    SearchLimits restricted;
+    restricted.depth = 4;
+    restricted.root_moves = std::vector<std::string>{"e2e4", "g1f3"};
+    const auto original = ordered.context().hash;
+    auto choice = ordered.search(restricted);
+    if (ordered.context().hash != original ||
+        (choice.move.to_string() != "e2e4" && choice.move.to_string() != "g1f3")) return 1;
+
     // Qxa6+ is forced, so the same capture must receive top priority on
     // every iteration after the first, regardless of its previous score bits.
     Engine forced;

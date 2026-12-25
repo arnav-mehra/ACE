@@ -20,6 +20,7 @@ struct Parameters {
     int pvs_min_depth = 1;
     int full_window_moves = 1;
     int previous_best = 1;
+    int root_node_order = 0;
     int tt = 1;
     static constexpr int default_tt_bits = 16;
     int tt_bits = default_tt_bits;

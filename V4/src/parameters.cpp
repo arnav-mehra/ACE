@@ -23,6 +23,7 @@ void fields(auto& p, auto emit) {
     emit("pvs_min_depth", p.pvs_min_depth, 1, MAX_DEPTH);
     emit("full_window_moves", p.full_window_moves, 1, 256);
     emit("previous_best", p.previous_best, 0, 1);
+    emit("root_node_order", p.root_node_order, 0, 1);
     emit("tt", p.tt, 0, 1);
     emit("tt_bits", p.tt_bits, 8, 22);
     emit("killers", p.killers, 0, 1);

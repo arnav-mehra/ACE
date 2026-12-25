@@ -16,6 +16,8 @@
 #include <string>
 #include <vector>
 
+class RootMoveOrder;
+
 using SearchReport = std::function<void(U16 depth, MoveScore result)>;
 
 enum class SearchMode { AlphaBeta, PVS };
@@ -96,7 +98,7 @@ private:
 
     template<class Color>
     MoveScore nega_max(Board&, Context&, U16 depth, I16 alpha, I16 beta, int ply,
-                       Move priority_move = {});
+                       Move priority_move = {}, RootMoveOrder* root_order = nullptr);
 
     template<class Color>
     I16 quiesce(Board&, Context&, I16 alpha, I16 beta, int ply);

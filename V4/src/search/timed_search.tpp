@@ -48,6 +48,8 @@ MoveScore Search::run(
         return stop_search || cancellation.stop_requested() || Clock::now() >= deadline;
     };
     MoveScore best{};
+    RootMoveOrder costs;
+    auto* root_order = params.root_node_order ? &costs : nullptr;
     for (int d = 1; d <= depth; ++d) {
         // A mate found in quiescence may extend past the completed depth.
         if (Mate::is_mate(best.score) && Mate::plies(best.score) < d) break;
@@ -59,15 +61,17 @@ MoveScore Search::run(
         const int alpha = full ? -SCORE_INF : std::max(-SCORE_INF, best.score - margin);
         const int beta = full ? SCORE_INF : std::min(SCORE_INF, best.score + margin);
         const Move priority = params.previous_best ? best.move : Move{};
-        auto result = nega_max<Color>(b, ctx, d, alpha, beta, 0, priority);
+        auto result = nega_max<Color>(b, ctx, d, alpha, beta, 0, priority, root_order);
         if (stop_search) break;
 
         // Keep the last completed result until a retry finishes in bounds.
         if (d > 1 && (result.score <= alpha || result.score >= beta)) {
             if (interrupted()) break;
-            result = nega_max<Color>(b, ctx, d, -SCORE_INF, SCORE_INF, 0, priority);
+            result = nega_max<Color>(b, ctx, d, -SCORE_INF, SCORE_INF, 0, priority, root_order);
             if (stop_search) break;
         }
+        // Both aspiration attempts contribute to the next iteration only.
+        if (root_order) root_order->complete_iteration();
         best = result;
         if (report) report(d, best);
         if (!best.move.get_raw()) break;

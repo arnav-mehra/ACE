@@ -6,7 +6,8 @@ MoveScore Search::nega_max(
     I16 alpha,
     I16 beta,
     int ply,
-    Move priority_move
+    Move priority_move,
+    RootMoveOrder* root_order
 ) {
     constexpr bool turn = std::is_same<Color, White>::value;
     if (should_stop()) {
@@ -93,6 +94,7 @@ MoveScore Search::nega_max(
 
     MoveList ml;
     MoveOrdering::generate<Color, GenType::PSEUDOS>(params, killers, b, ml, ctx, priority_move, depth);
+    if (root_order) root_order->apply(ml, priority_move);
 
     MoveScore best = { Move(), -SCORE_INF };
     I16 legal_move_count = 0;
@@ -122,6 +124,7 @@ MoveScore Search::nega_max(
         // only need to prove they beat the current alpha before a re-search.
         const bool scout = params.pvs && depth >= params.pvs_min_depth &&
                            legal_move_count > params.full_window_moves && alpha + 1 < beta;
+        const U64 before = visited;
         I16 score = search_move(scout ? alpha + 1 : beta);
         if (scout && score > alpha && score < beta && !stop_search) {
             ++counters.pvs_researches;
@@ -133,6 +136,7 @@ MoveScore Search::nega_max(
         if (score < 0 && move.get_reversable() && b.draw_history().is_draw()) score = 0;
         b.undo_move<Color>(move);
         if (stop_search) return { Move(), 0 };
+        if (root_order) root_order->record(move, visited - before);
 
         if (legal_move_count == 1 || score > best.score) {
             best = { move, score };

@@ -17,6 +17,13 @@ The last command starts the UCI engine with the selected settings. Omit
 `--params` to play with stock V4. Supply `--probe build/release/tune_probe`
 to use a different build directory. Use a fresh output path for every run.
 
+V4 already searches increasing depths and tries the last best move first
+(`previous_best=1`). Add `root_node_order=1` to a profile to try the other
+root moves in descending order of nodes searched at the last completed
+depth. Ties retain the usual move order. Counts include re-searches and
+reset on each new search. This experiment is off by default. To measure
+it on the same positions, use `--vary root_node_order=0,1 --objective nodes`.
+
 ## How selection works
 
 1. The tuner sorts and shuffles distinct positions using seed 42 and reserves

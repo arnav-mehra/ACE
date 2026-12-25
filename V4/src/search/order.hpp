@@ -3,6 +3,42 @@
 #include "history.hpp"
 #include "position/board.hpp"
 #include <algorithm>
+#include <unordered_map>
+
+// Only the root has the same set of moves on every iteration.
+class RootMoveOrder {
+    struct Counts {
+        U64 previous = 0;
+        U64 current = 0;
+    };
+    std::unordered_map<U32, Counts> counts;
+
+public:
+    void record(Move move, U64 nodes) {
+        counts[move.get_masked()].current += nodes;
+    }
+
+    void complete_iteration() {
+        for (auto& [key, entry] : counts) {
+            entry.previous = entry.current;
+            entry.current = 0;
+        }
+    }
+
+    void apply(MoveList& moves, Move priority) const {
+        if (counts.empty() || moves.size() < 2) return;
+        // The normal ordering already put the previous best move first.
+        const int first = moves[0].get_masked() == priority.get_masked() ? 1 : 0;
+        auto cost = [&](Move move) -> U64 {
+            auto it = counts.find(move.get_masked());
+            return it == counts.end() ? 0 : it->second.previous;
+        };
+        auto* begin = &moves[0];
+        std::stable_sort(begin + first, begin + moves.size(), [&](Move a, Move b) {
+            return cost(a) > cost(b);
+        });
+    }
+};
 
 namespace MoveOrdering {
     constexpr U32 MAX_SCORE = (1U << 11) - 1U;

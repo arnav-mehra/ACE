@@ -24,6 +24,41 @@ depth. Ties retain the usual move order. Counts include re-searches and
 reset on each new search. This experiment is off by default. To measure
 it on the same positions, use `--vary root_node_order=0,1 --objective nodes`.
 
+## Aspiration windows with M4 E208
+
+Keep the default shrinking window. Depth 1 uses a full search window. Depth 2
+uses ±300 cp around the previous score, then the half-width is 300 divided
+by depth, rounded down with a 1 cp floor. A score at either boundary or
+outside the window triggers a full-window retry. Use `aspiration=0` for a
+full window at every depth.
+
+The [fixed ±125 cp profile](aspiration125.cfg) is an opt-in comparison.
+Run `build/release/mychess --params tuning/aspiration125.cfg` to play it.
+Both profiles use the same evaluator and pruning settings.
+
+At revision `b39715f`, we screened 40 settings on the
+[development positions](../bench/paired/positions.csv) and ranked them by
+mean percentage change in nodes at fixed depths. The best candidate, ±125 cp,
+saved 1.49% on the screening sample. On 200 separate positions the wider
+window at deeper depths saved retries but increased work in the initial search.
+
+| Depth | Default retries | Fixed retries | Change in total nodes | Changed best moves |
+| ---: | ---: | ---: | ---: | ---: |
+| 5 | 12 | 9 | +0.41% | 0 |
+| 6 | 20 | 11 | +0.26% | 1 |
+| 7 | 27 | 13 | −0.07% | 1 |
+| 8 | 38 | 15 | −0.15% | 1 |
+
+Retries count all iterations through the given depth. Depth 8 was a follow-up
+check. We selected the candidate on depths 5–7 before examining validation
+or game results.
+
+With 25 ms per move, the fixed profile scored 332 wins, 347 draws and 321
+losses against the default. Its 50.55% score had a paired 95% interval of
+49.00–52.05%. Both sides played both colors from each of the remaining 500
+positions. They chose the same first move on 493 starts and averaged the
+same completed depth there. The match did not establish a strength gain.
+
 ## How selection works
 
 1. The tuner sorts and shuffles distinct positions using seed 42 and reserves

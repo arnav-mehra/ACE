@@ -9,9 +9,33 @@ void check(bool ok, const char* message) {
         std::exit(1);
     }
 }
+
+void check_history_growth() {
+    DrawHistory history;
+    history.reset(0, 7);
+    Move quiet;
+    quiet.set_metadata(Piece::NA, true);
+    // Cross multiple growth boundaries, then reuse a slot on another line.
+    for (int i = 1; i <= 512; ++i) history.push_position(quiet, i);
+    const auto key = history.prior_hash();
+    check(history.get_rule_stats() == std::pair{1, 519}, "Clock after history growth");
+    history.push_position(quiet, 508);
+    check(history.get_rule_stats() == std::pair{2, 520}, "Repetition after growth");
+    history.pop_position();
+    history.push_null(508);
+    check(history.get_rule_stats() == std::pair{1, 0}, "Null move must reset history");
+    history.pop_position();
+    check(history.prior_hash() == key, "Undo must restore the history key");
+    for (int i = 0; i < 512; ++i) history.pop_position();
+    check(history.get_rule_stats() == std::pair{1, 7}, "Undo across growth boundaries");
+    history.reset(513);
+    check(history.get_rule_stats() == std::pair{1, 0} && !history.possible_claim_next(),
+          "Reset must ignore old history");
+}
 }
 
 int main() {
+    check_history_growth();
     Engine engine;
     auto load = [&](const char* fen) { check(engine.set_position(fen), fen); };
     auto clock = [&] { return engine.board().draw_history().get_rule_stats().second; };

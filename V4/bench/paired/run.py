@@ -100,7 +100,7 @@ def pair(engine, profile, folder, mode, index, row, label):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--engine", type=Path, default=V4 / "build/release/mychess")
+    parser.add_argument("--engine", type=Path, default=V4 / "build/release/ace")
     parser.add_argument("--profile", type=Path, default=V4 / "tuning/208.cfg")
     parser.add_argument("--positions", type=Path, default=HERE / "positions.csv")
     parser.add_argument("--workers", type=int, default=8)

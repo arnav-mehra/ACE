@@ -1,4 +1,4 @@
-# MyChess
+# ACE - A Chess Engine
 
 Start with [V4](V4/README.md) to build the current AI-assisted C++20 engine,
 play through UCI, or run the [paired benchmark](V4/bench/paired/README.md).

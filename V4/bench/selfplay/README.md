@@ -1,4 +1,4 @@
-# MyChess V4 self-play
+# ACE V4 self-play
 
 ## Neural baseline · Run 041
 
@@ -113,7 +113,7 @@ against a release build. The candidate is the neural engine.
 ```sh
 cat bench/selfplay/openings.csv > build/run041-openings.csv
 tail -n +2 bench/selfplay/additional-openings.csv >> build/run041-openings.csv
-python3 tuning/match.py --engine build/release/mychess --base tuning/pesto.cfg --candidate tuning/neural.cfg \
+python3 tuning/match.py --engine build/release/ace --base tuning/pesto.cfg --candidate tuning/neural.cfg \
   --openings build/run041-openings.csv --depth 5 --out build/run041-depth5
 ```
 

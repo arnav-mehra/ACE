@@ -14,7 +14,7 @@ int main(int argc, char** argv) {
         if (argc == 3 && std::string_view(argv[1]) == "--params") {
             params = Parameters::load(argv[2]);
         } else if (argc != 1) {
-            std::cerr << "Usage: mychess [--params FILE | --list-params]\n";
+            std::cerr << "Usage: ace [--params FILE | --list-params]\n";
             return 1;
         }
         uci::run(params);

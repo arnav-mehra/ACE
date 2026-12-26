@@ -14,7 +14,7 @@ and keep the binary and profile unchanged throughout the match.
 ```sh
 python bench/paired/test_suite.py
 cmake -S . -B build/release -DCMAKE_BUILD_TYPE=Release
-cmake --build build/release --target mychess --parallel
+cmake --build build/release --target ace --parallel
 python bench/paired/run.py --out build/paired208 --workers 10
 python bench/paired/report.py build/paired208
 ```

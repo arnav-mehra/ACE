@@ -224,7 +224,7 @@ def tune(args):
                 "-B",
                 HERE / "match.py",
                 "--engine",
-                args.probe.with_name("mychess" + args.probe.suffix),
+                args.probe.with_name("ace" + args.probe.suffix),
                 "--base",
                 profiles["baseline"],
                 "--candidate",

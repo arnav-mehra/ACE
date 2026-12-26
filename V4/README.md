@@ -1,4 +1,4 @@
-# MyChess V4 (AI-assisted)
+# ACE - A Chess Engine · V4 (AI-assisted)
 
 V4 builds on Arnav Mehra’s original V3 chess engine. Arnav is developing
 this version with AI assistance from OpenAI Codex, including code changes,
@@ -43,7 +43,7 @@ board restoration, search, evaluation, profiles and UCI behavior.
 
 ## Play
 
-Start `./build/release/mychess` for the UCI command loop. For a quick check, enter
+Start `./build/release/ace` for the UCI command loop. For a quick check, enter
 these commands one per line.
 
 ```text
@@ -56,8 +56,8 @@ quit
 
 ## Engine profiles
 
-Run `build/release/mychess --list-params` for the current default values and inclusive
-bounds as CSV. Start the UCI engine with `build/release/mychess --params profile.cfg`.
+Run `build/release/ace --list-params` for the current default values and inclusive
+bounds as CSV. Start the UCI engine with `build/release/ace --params profile.cfg`.
 Without a profile V4 uses M4 E208 and enables null-move pruning.
 Each line overrides one integer. Blank lines and # comments are allowed.
 Unknown names, duplicates, invalid numbers and unsafe combinations fail at startup.
@@ -110,7 +110,7 @@ C++ callers can construct `Engine` with a `Parameters` value or the result of
 
 ## Neural evaluator
 
-V4 plays with **M4 E208** by default. Run `build/release/mychess --params tuning/pesto.cfg`
+V4 plays with **M4 E208** by default. Run `build/release/ace --params tuning/pesto.cfg`
 to use PeSTO. The profile controls static probes, quiescence and the null-move
 evaluation guard together. Material, square and phase settings apply only to PeSTO.
 
@@ -137,7 +137,7 @@ perspective. The hidden layers have 64 and 4 units.
 
 The original neural profile selects [run 041](models/huber100.f32) from static-eval-nn
 V2 (`model_history/041-full-quiet-lichess/best.npz`, epoch 64, paired Huber 100 cp).
-Training started from random weights. MyChess V4 with PeSTO supplied
+Training started from random weights. ACE V4 with PeSTO supplied
 depth-2 targets for 7,058,916 quiet boards from Lichess games and their
 material variants. Run 041 uses
 389 signed inputs, 64 squared clipped ReLU units and a linear

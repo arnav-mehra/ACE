@@ -53,6 +53,10 @@ class UciTest(unittest.TestCase):
             if line.startswith(prefix):
                 return lines
 
+    def test_engine_name(self):
+        self.send("uci")
+        self.assertIn("id name ACE - A Chess Engine", self.until("uciok"))
+
     def test_go_preserves_position(self):
         self.send("position startpos moves e2e4")
         self.send("go depth 2")

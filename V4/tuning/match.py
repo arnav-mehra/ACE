@@ -22,7 +22,7 @@ def play(engines, fen, white, limit, number):
     game = chess.pgn.Game()
     game.setup(board)
     game.headers.update(
-        Event="MyChess V4 profile match", Round=str(number), White=white, Black=black
+        Event="ACE V4 profile match", Round=str(number), White=white, Black=black
     )
     node = game
     while True:
@@ -95,7 +95,7 @@ def run(args):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--engine", type=Path, default=HERE.parent / "build" / "release" / "mychess")
+    parser.add_argument("--engine", type=Path, default=HERE.parent / "build" / "release" / "ace")
     parser.add_argument("--base", type=Path)
     parser.add_argument("--candidate", type=Path, required=True)
     parser.add_argument("--openings", type=Path, default=HERE / "openings.csv")

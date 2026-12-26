@@ -42,7 +42,7 @@ void uci::run(const Parameters& params) {
 
         if (s.compare("uci") == 0) {
             std::lock_guard guard(output);
-            std::cout << "id name " << "MyChess" << "\n";
+            std::cout << "id name ACE - A Chess Engine\n";
             std::cout << "id author " << "Arnav" << "\n";
             std::cout << "uciok\n";
             continue;

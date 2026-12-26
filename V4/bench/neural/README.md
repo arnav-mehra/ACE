@@ -1,4 +1,4 @@
-# Historical V2 runs 024, 028 and 029 against PeSTO in MyChess V4
+# Historical V2 runs 024, 028 and 029 against PeSTO in ACE V4
 
 For run 030, see the [separate V4 self-play benchmark](../selfplay/README.md).
 
@@ -88,8 +88,8 @@ The commands run sequentially. Timed games can vary with system load.
 In the match output the network is Candidate and PeSTO is Baseline.
 
 ```sh
-python3 tuning/match.py --engine build/release/mychess --base tuning/pesto.cfg --candidate tuning/neural.cfg \
+python3 tuning/match.py --engine build/release/ace --base tuning/pesto.cfg --candidate tuning/neural.cfg \
   --openings bench/neural/openings.csv --depth 5 --out build/replay-depth5
-python3 tuning/match.py --engine build/release/mychess --base tuning/pesto.cfg --candidate tuning/neural.cfg \
+python3 tuning/match.py --engine build/release/ace --base tuning/pesto.cfg --candidate tuning/neural.cfg \
   --openings bench/neural/openings.csv --movetime-ms 25 --out build/replay-time25
 ```

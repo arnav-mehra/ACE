@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(MyChess VERSION 4.0 LANGUAGES CXX)
+project(ACE VERSION 4.0 LANGUAGES CXX)
 
 find_package(Threads REQUIRED)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -50,8 +50,8 @@ add_library(my_chess
 target_include_directories(my_chess PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/generated)
 target_link_libraries(my_chess PUBLIC position Threads::Threads)
 
-add_executable(mychess src/main.cpp src/uci/uci.cpp)
-target_link_libraries(mychess PRIVATE my_chess)
+add_executable(ace src/main.cpp src/uci/uci.cpp)
+target_link_libraries(ace PRIVATE my_chess)
 
 add_executable(bench bench/bench.cpp)
 target_link_libraries(bench PRIVATE my_chess)
@@ -63,7 +63,7 @@ include(CTest)
 if(BUILD_TESTING)
     find_package(Python3 COMPONENTS Interpreter QUIET)
     if(Python3_Interpreter_FOUND)
-        add_test(NAME uci COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tests/uci.py $<TARGET_FILE:mychess>)
+        add_test(NAME uci COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tests/uci.py $<TARGET_FILE:ace>)
         set_tests_properties(uci PROPERTIES TIMEOUT 20)
         add_test(NAME tuning COMMAND Python3::Interpreter -B
             ${CMAKE_CURRENT_SOURCE_DIR}/tests/tuning.py $<TARGET_FILE:tune_probe>)

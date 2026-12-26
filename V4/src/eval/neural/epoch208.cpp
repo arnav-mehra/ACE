@@ -2,6 +2,9 @@
 #include "output.hpp"
 
 #include <bit>
+#ifdef __wasm_simd128__
+#include <wasm_simd128.h>
+#endif
 
 namespace {
 using namespace Neural::Input;
@@ -56,7 +59,14 @@ Hidden with_rights(Hidden h, unsigned rights) {
 }
 
 U64 changed_squares(const U8* current, const U8* previous) {
-#if defined(__aarch64__) && defined(__ARM_NEON) && !defined(__AARCH64EB__)
+#ifdef __wasm_simd128__
+    U64 changed = 0;
+    for (int i = 0; i < 64; i += 16) {
+        const auto diff = wasm_i8x16_ne(wasm_v128_load(current + i), wasm_v128_load(previous + i));
+        changed |= U64(wasm_i8x16_bitmask(diff)) << i;
+    }
+    return changed;
+#elif defined(__aarch64__) && defined(__ARM_NEON) && !defined(__AARCH64EB__)
     // Pack byte mismatches into one bit per square by summing disjoint bits.
     const uint8x16_t bits = {1,2,4,8,16,32,64,128,1,2,4,8,16,32,64,128};
     auto mark = [&](int i) {

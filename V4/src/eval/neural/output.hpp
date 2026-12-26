@@ -10,7 +10,9 @@
 #include <limits>
 #include <type_traits>
 
-#if defined(__aarch64__) && defined(__ARM_NEON)
+// Emscripten maps the same NEON intrinsics to portable 128-bit WASM SIMD.
+#if (defined(__aarch64__) && defined(__ARM_NEON)) || (defined(__EMSCRIPTEN__) && defined(__wasm_simd128__))
+#define MYCHESS_VECTOR_OUTPUT
 #include <arm_neon.h>
 #endif
 
@@ -75,7 +77,7 @@ struct Output {
         return score * centipawns;
     }
 
-#if defined(__aarch64__) && defined(__ARM_NEON)
+#ifdef MYCHESS_VECTOR_OUTPUT
     // Each NEON load supplies one input's weights for all four outputs.
     static_assert(extra == 4 && width % 8 == 0);
     alignas(64) static constexpr auto transposed = [] {
@@ -87,8 +89,9 @@ struct Output {
     }();
 
     // Allow for both reduction orders. Each term passes through at most
-    // 65 roundings in the scalar dot or 12 in the vector dot, plus at most
-    // 7 in each output calculation. Use 104 half-epsilons with slack for
+    // 65 roundings in the scalar dot or 13 in the vector dot (including
+    // a separate multiply on WASM), plus 7 in each output calculation.
+    // Use 104 half-epsilons with slack for
     // rounding the bound itself. Scale by actual activations for a tighter
     // bound than assuming all 64 units are fully active.
     static constexpr auto error = [] {
@@ -115,7 +118,7 @@ struct Output {
 
     template<class Fallback = std::nullptr_t>
     static I16 score(Hidden h, Fallback recompute = nullptr) {
-#if defined(__aarch64__) && defined(__ARM_NEON)
+#ifdef MYCHESS_VECTOR_OUTPUT
         // Eight independent sums preserve the original vector dot's FP32 reduction order.
         float32x4_t acc[8]{};
         float32x4_t margins[2]{};
@@ -158,7 +161,7 @@ struct Output {
             // extra 0.005 cp (empirical) before rounding at a half-centipawn.
             if (std::abs(cp - rounded) >= 0.495f - margin) return recompute();
         }
-#if defined(__aarch64__) && defined(__ARM_NEON)
+#ifdef MYCHESS_VECTOR_OUTPUT
         else if (std::abs(cp - rounded) >= 0.5f - margin) {
             return static_cast<I16>(std::lround(sequential(h)));
         }
@@ -167,3 +170,5 @@ struct Output {
     }
 };
 } // namespace Neural::Input
+
+#undef MYCHESS_VECTOR_OUTPUT

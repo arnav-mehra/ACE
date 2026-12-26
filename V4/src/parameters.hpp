@@ -26,6 +26,7 @@ struct Parameters {
     static constexpr int default_tt_bits = 16;
     int tt_bits = default_tt_bits;
 
+    int see_order = 1; // Defer losing captures in the main search.
     int killers = 1;
     int killer_slots = 2;
     int history = 1;

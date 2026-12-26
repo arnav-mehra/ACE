@@ -50,16 +50,21 @@ int recapture(Board& board, Square target, U64 occ, int victim) {
     return 0;
 }
 
+// For a regular capture the target stays occupied. Ordering can supply the
+// post-capture occupancy by clearing the source without modifying the board.
+template<class Mover>
+bool loses_material(Board& board, Move move, Piece attacker, U64 after) {
+    if (move.get_flag() != Flag::REGULAR || move.get_capture() == Piece::NA) return false;
+    const int captured = value[int(move.get_capture()) % 6];
+    const int moved = value[int(attacker) % 6];
+    return moved > captured && recapture<Other<Mover>>(board, move.get_to(), after, moved) > captured;
+}
+
 // Called after making a legal tactical move outside check. A check can force
 // play away from the target, so keep it even if the local exchange loses.
 template<class Mover>
 bool prune(Board& board, Move move) {
-    if (move.get_flag() != Flag::REGULAR || move.get_capture() == Piece::NA) return false;
-    const int captured = value[int(move.get_capture()) % 6];
-    const int moved = value[int(board.get_board(move.get_to())) % 6];
-    if (moved <= captured) return false;
-    using Opponent = Other<Mover>;
-    return recapture<Opponent>(board, move.get_to(), board.get_occ(), moved) > captured
-        && !board.get_checks<Opponent>();
+    return loses_material<Mover>(board, move, board.get_board(move.get_to()), board.get_occ())
+        && !board.get_checks<Other<Mover>>();
 }
 }

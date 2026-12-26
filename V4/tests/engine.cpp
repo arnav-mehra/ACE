@@ -24,6 +24,48 @@ bool check_lazy_order() {
     return true;
 }
 
+bool check_see_order() {
+    // Qxd5 loses to ...cxd5. Qxa4 is free. Keep the hash move first
+    // even when it would normally be deferred behind a proven quiet.
+    Engine engine;
+    if (!engine.set_position("7k/8/2p5/3p4/p7/8/8/3Q3K w - -")) return false;
+    Board board = engine.board();
+    auto ctx = engine.context();
+    auto safety = board.king_safety<White>();
+    KillerTable killers;
+    Parameters p;
+    Move losing;
+    auto generated = engine.moves();
+    for (Move m : generated.view()) {
+        if (m.to_string() == "d1d5") losing = m;
+        if (m.to_string() == "h1h2") killers.killers[2][0] = m.get_masked();
+        if (m.to_string() == "d1d2") killers.history[1][m.get_from()][m.get_to()] = 1;
+    }
+    if (!losing.get_raw()) return false;
+    auto order = [&](bool enabled, U16 depth, Move priority = {}) {
+        p.see_order = enabled;
+        MoveList list;
+        MoveOrdering::generate<White, GenType::PSEUDOS>(
+            p, killers, board, list, ctx, safety, priority, depth);
+        std::vector<std::string> moves;
+        for (auto rest = list.view(); !rest.empty(); rest = rest.subspan(1)) {
+            MoveOrdering::pick_next(rest);
+            moves.push_back(rest.front().to_string());
+        }
+        return moves;
+    };
+    auto baseline = order(false, 2);
+    auto candidate = order(true, 2);
+    if (baseline.front() != "h1h2" || candidate.size() < 5 ||
+        candidate[0] != "d1a4" || candidate[1] != "h1h2" ||
+        candidate[2] != "d1d2" || candidate[3] != "d1d5" ||
+        order(true, 2, losing).front() != "d1d5" ||
+        order(true, 0) != order(false, 0)) return false;
+    std::sort(baseline.begin(), baseline.end());
+    std::sort(candidate.begin(), candidate.end());
+    return baseline == candidate;
+}
+
 bool check_root_order() {
     RootMoveOrder costs;
     Move best(62, 45, Flag::REGULAR);
@@ -63,6 +105,10 @@ bool check_root_order() {
 int main() {
     if (!check_lazy_order()) {
         std::cerr << "Lazy selection changed the packed move order\n";
+        return 1;
+    }
+    if (!check_see_order()) {
+        std::cerr << "Unexpected SEE capture ordering\n";
         return 1;
     }
     if (!check_root_order()) {

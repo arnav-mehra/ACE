@@ -27,6 +27,7 @@ void fields(auto& p, auto emit) {
     emit("root_node_order", p.root_node_order, 0, 1);
     emit("tt", p.tt, 0, 1);
     emit("tt_bits", p.tt_bits, 8, 22);
+    emit("see_order", p.see_order, 0, 1);
     emit("killers", p.killers, 0, 1);
     emit("killer_slots", p.killer_slots, 1, 4);
     emit("history", p.history, 0, 1);

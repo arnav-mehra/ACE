@@ -75,7 +75,11 @@ aspiration=150
 - Quiescence uses static exchange evaluation (SEE) to skip regular captures
   that lose material on the destination square. Checks, evasions, promotions,
   en passant and explicit mate searches are exempt. Set `qsee=0` to disable
-  this pruning. Move ordering and full-depth move selection are unchanged.
+  this pruning.
+- The main search orders regular captures by exchange safety by default.
+  With default scores, safe captures precede killers and losing
+  captures follow quiet moves with positive history. The priority move stays
+  first. Set `see_order=0` to disable this ordering independently of `qsee`.
 - An aspiration value of 0 uses full windows. Otherwise depth 2 uses the
   configured half-width. Later depths divide it by depth when decay is on,
   subject to the floor. All widths and evaluation weights are in centipawns.

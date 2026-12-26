@@ -1,6 +1,7 @@
 #pragma once
 
 #include "history.hpp"
+#include "see.hpp"
 #include "position/board.hpp"
 #include <algorithm>
 #include <span>
@@ -44,6 +45,7 @@ public:
 namespace MoveOrdering {
     constexpr U32 MAX_SCORE = (1U << 11) - 1U;
 
+    template<class Color>
     inline U32 score(const Parameters& p, KillerTable& killers, Board& board,
                      Move& move, Move& priority, U16 depth) {
         if (move.get_masked() == priority.get_masked()) return MAX_SCORE;
@@ -58,6 +60,15 @@ namespace MoveOrdering {
         const int bonus = promotion ? p.promotion[int(flag) - int(Flag::KNIGHT_PROMO)] : 0;
         if (captured != Piece::NA) {
             const int capture = base + p.order[int(captured) % 6] - p.order[int(piece) % 6];
+            // Leave quiescence and special moves on their existing scores.
+            if (depth && p.see_order && flag == Flag::REGULAR) {
+                const U64 after = board.get_occ() & ~move.get_from_bit();
+                // At score 1 a capture beats zero-history quiets, but loses
+                // ties to quiets because their capture field is Piece::NA.
+                if (SEE::loses_material<Color>(board, move, piece, after)) return 1;
+                // Keep safe captures above the default killer score.
+                return rank(std::max(base, capture));
+            }
             return rank(capture + (promotion ? bonus - p.capture_promotion_penalty : 0));
         }
         if (killers.has_quiet(move, depth, p)) return rank(base + p.killer_offset);
@@ -79,7 +90,7 @@ namespace MoveOrdering {
                   Context& ctx, const Board::KingSafety& safety, Move priority = {}, U16 depth = 0) {
         board.gen_moves<Color, type>(moves, ctx, &safety);
         for (Move& move : moves.view()) {
-            move.set_score(score(p, killers, board, move, priority, depth));
+            move.set_score(score<Color>(p, killers, board, move, priority, depth));
         }
     }
 }

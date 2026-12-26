@@ -91,10 +91,14 @@ MoveScore Search::nega_max(
         }
     }
 
-    // Tests Moves.
-
     MoveList ml;
-    MoveOrdering::generate<Color, GenType::PSEUDOS>(params, killers, b, ml, ctx, safety, priority_move, depth);
+    b.gen_moves<Color, GenType::PSEUDOS>(ml, ctx, &safety);
+    const auto moves = ml.view();
+    // With at most two plies left, the TT child cannot update this side's
+    // history or this depth's killers. Deeper searches must score up front.
+    bool deferred = ply > 0 && depth <= 2 && priority_move.get_raw() &&
+                    MoveOrdering::take_priority(moves, priority_move);
+    if (!deferred) MoveOrdering::score_moves<Color>(params, killers, b, moves, priority_move, depth);
     if (root_order) {
         // The optional root ordering uses the heuristic order to break ties.
         ml.sort();
@@ -104,8 +108,12 @@ MoveScore Search::nega_max(
     MoveScore best = { Move(), -SCORE_INF };
     I16 legal_move_count = 0;
 
-    for (auto remaining = ml.view(); !remaining.empty(); remaining = remaining.subspan(1)) {
-        if (!root_order) MoveOrdering::pick_next(remaining);
+    for (auto remaining = moves; !remaining.empty(); remaining = remaining.subspan(1)) {
+        if (deferred && remaining.data() != moves.data()) {
+            MoveOrdering::score_moves<Color>(params, killers, b, remaining, priority_move, depth);
+            deferred = false;
+        }
+        if (!deferred && !root_order) MoveOrdering::pick_next(remaining);
         Move& move = remaining.front();
         if (ply == 0 && root_moves &&
             std::find(root_moves->begin(), root_moves->end(), move.to_string()) == root_moves->end()) {

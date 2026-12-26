@@ -85,12 +85,28 @@ namespace MoveOrdering {
         if (best != remaining.data()) std::swap(remaining.front(), *best);
     }
 
+    // Only take a priority move that was generated for this position.
+    inline bool take_priority(std::span<Move> moves, Move priority) {
+        for (Move& move : moves) {
+            if (move.get_masked() != priority.get_masked()) continue;
+            std::swap(moves.front(), move);
+            moves.front().set_score(MAX_SCORE);
+            return true;
+        }
+        return false;
+    }
+
+    template<class Color>
+    void score_moves(const Parameters& p, KillerTable& killers, Board& board,
+                     std::span<Move> moves, Move priority, U16 depth) {
+        for (Move& move : moves)
+            move.set_score(score<Color>(p, killers, board, move, priority, depth));
+    }
+
     template<class Color, GenType type>
     void generate(const Parameters& p, KillerTable& killers, Board& board, MoveList& moves,
                   Context& ctx, const Board::KingSafety& safety, Move priority = {}, U16 depth = 0) {
         board.gen_moves<Color, type>(moves, ctx, &safety);
-        for (Move& move : moves.view()) {
-            move.set_score(score<Color>(p, killers, board, move, priority, depth));
-        }
+        score_moves<Color>(p, killers, board, moves.view(), priority, depth);
     }
 }

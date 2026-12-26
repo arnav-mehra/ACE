@@ -54,6 +54,23 @@ bool check_see_order() {
         }
         return moves;
     };
+    // Match the generated move even if its stored score is stale. If the
+    // first move fails to cut off, the rest must retain their usual order.
+    losing.set_score(17);
+    MoveList deferred = generated;
+    if (MoveOrdering::take_priority(deferred.view(), Move{}) ||
+        !MoveOrdering::take_priority(deferred.view(), losing)) return false;
+    auto tail = deferred.view().subspan(1);
+    MoveOrdering::score_moves<White>(p, killers, board, tail, losing, 2);
+    MoveList eager;
+    MoveOrdering::generate<White, GenType::PSEUDOS>(p, killers, board, eager, ctx, safety, losing, 2);
+    eager.sort();
+    if (deferred[0] != eager[0]) return false;
+    for (int i = 1; !tail.empty(); ++i, tail = tail.subspan(1)) {
+        MoveOrdering::pick_next(tail);
+        if (tail.front() != eager[i]) return false;
+    }
+
     auto baseline = order(false, 2);
     auto candidate = order(true, 2);
     if (baseline.front() != "h1h2" || candidate.size() < 5 ||

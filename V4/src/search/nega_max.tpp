@@ -116,6 +116,7 @@ MoveScore Search::nega_max(
     MoveScore best = { Move(), -SCORE_INF };
     I16 legal_move_count = 0;
 
+    unsigned picked = 0;
     for (auto remaining = moves; ; remaining = remaining.subspan(1)) {
         if (remaining.empty()) {
             if (!generation_pending) break;
@@ -132,7 +133,12 @@ MoveScore Search::nega_max(
             MoveOrdering::score_moves<Color>(params, killers, b, remaining, priority_move, depth);
             deferred = false;
         }
-        if (!generation_pending && !deferred && !root_order) MoveOrdering::pick_next(remaining);
+        // A first-move cutoff needs just one scan. Sort the rest once if we continue.
+        if (!generation_pending && !deferred && !root_order) {
+            if (picked == 0) MoveOrdering::pick_next(remaining);
+            else if (picked == 1) MoveList::sort(remaining);
+            ++picked;
+        }
         Move& move = remaining.front();
         if (ply == 0 && root_moves &&
             std::find(root_moves->begin(), root_moves->end(), move.to_string()) == root_moves->end()) {

@@ -15,10 +15,16 @@ bool check_lazy_order() {
         }
         MoveList expected = list;
         expected.sort();
+        MoveList hybrid = list;
+        if (size) {
+            MoveOrdering::pick_next(hybrid.view());
+            MoveList::sort(hybrid.view().subspan(1));
+        }
         int index = 0;
         for (auto remaining = list.view(); !remaining.empty(); remaining = remaining.subspan(1)) {
             MoveOrdering::pick_next(remaining);
-            if (remaining.front().get_raw() != expected[index++].get_raw()) return false;
+            if (hybrid[index] != expected[index] || remaining.front() != expected[index]) return false;
+            ++index;
         }
     }
     return true;

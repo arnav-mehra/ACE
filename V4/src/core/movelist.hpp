@@ -57,7 +57,8 @@ public:
     template<class Color>
     void add_promos(Square from, Square to, Piece captured = Piece::NA);
 
-    void sort();
+    static void sort(std::span<Move> moves);
+    void sort() { sort(view()); }
 
     void print();
 };
@@ -99,14 +100,14 @@ inline void MoveList::print() {
     }
 }
 
-inline void MoveList::sort() { // insertion sort
-    Move* move_list = data();
-    for (int i = 1; i < cnt; i++) {
-        Move subject = move_list[i]; // save value of subject
-        int j;
-        for (j = i - 1; j >= 0 && subject > move_list[j]; j--) {
-            move_list[j + 1] = move_list[j];
+inline void MoveList::sort(std::span<Move> moves) {
+    for (std::size_t i = 1; i < moves.size(); ++i) {
+        Move current = moves[i];
+        std::size_t j = i;
+        while (j && current > moves[j - 1]) {
+            moves[j] = moves[j - 1];
+            --j;
         }
-        move_list[j + 1] = subject; // insert subject
+        moves[j] = current;
     }
 }

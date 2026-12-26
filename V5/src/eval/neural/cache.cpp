@@ -1,0 +1,21 @@
+#include "eval/network.hpp"
+
+I16 Neural::Cache::evaluate(const Board& board, const Context& ctx, bool white) {
+    constexpr std::size_t count = 8192;
+    if (entries.empty()) entries.resize(count);
+    auto& entry = entries[ctx.hash % count];
+
+    // Reject mismatches using ten high hash bits, the turn and four castling bits.
+    // A matching tag still requires an exact piece comparison.
+    const U16 tag = ((ctx.hash >> 54) << 5) | (U16(white) << 4) | ctx.rights;
+    Pieces pieces;
+    for (int i = 0; i < 64; ++i) pieces[i] = static_cast<U8>(board.get_board(i));
+    if (entry.tag == tag && entry.pieces == pieces)
+        return entry.score;
+
+    const I16 score = predict != Neural::evaluate208 ? uncached(board, ctx, white)
+                    : white ? incremental208<true>(board, ctx, pieces)
+                            : incremental208<false>(board, ctx, pieces);
+    entry = {pieces, score, tag};
+    return score;
+}

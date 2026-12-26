@@ -1,0 +1,121 @@
+#include "eval/network.hpp"
+#include "output.hpp"
+
+#include <bit>
+#ifdef __wasm_simd128__
+#include <wasm_simd128.h>
+#endif
+
+namespace {
+using namespace Neural::Input;
+constexpr std::uint32_t bits[] = {
+#include "epoch208.inc"
+};
+alignas(64) constexpr auto weights = std::bit_cast<std::array<float, std::size(bits)>>(bits);
+
+constexpr U64 flip_ranks(U64 x) {
+    // Reverse the eight rank bytes (C++20 has no std::byteswap).
+    x = ((x & 0x00ff00ff00ff00ffULL) << 8) | ((x >> 8) & 0x00ff00ff00ff00ffULL);
+    x = ((x & 0x0000ffff0000ffffULL) << 16) | ((x >> 16) & 0x0000ffff0000ffffULL);
+    return (x << 32) | (x >> 32);
+}
+
+using Head = Output<weights, 772>;
+
+template<bool white>
+const float* piece_row(int sq, int pc) {
+    const int plane = white ? pc : (pc < 6 ? pc + 6 : pc - 6);
+    return weights.data() + (64 * plane + (white ? (sq ^ 56) : sq)) * width;
+}
+
+void add_row(Hidden& h, const float* row) {
+    for (int i = 0; i < width; ++i) h[i] += row[i];
+}
+
+// Rebuild in canonical order so color reversals round identically.
+template<bool white>
+Hidden piece_sum(const Board& board) {
+    Hidden h;
+    std::copy_n(weights.data() + 772 * width, width, h.begin());
+    U64 occ = board.get_occ();
+    if constexpr (!white) occ = flip_ranks(occ);
+    while (occ) {
+        const int sq = pop_lsb(occ) ^ (white ? 0 : 56);
+        add_row(h, piece_row<white>(sq, int(board.get_board(sq))));
+    }
+    return h;
+}
+
+// Castling rights can change even when the piece placement is identical.
+// Apply them to a copy, never to the saved sum.
+template<bool white>
+Hidden with_rights(Hidden h, unsigned rights) {
+    if constexpr (!white) rights = ((rights & 3) << 2) | (rights >> 2);
+    while (rights) {
+        add_row(h, weights.data() + (768 + std::countr_zero(rights)) * width);
+        rights &= rights - 1;
+    }
+    return h;
+}
+
+U64 changed_squares(const U8* current, const U8* previous) {
+#ifdef __wasm_simd128__
+    U64 changed = 0;
+    for (int i = 0; i < 64; i += 16) {
+        const auto diff = wasm_i8x16_ne(wasm_v128_load(current + i), wasm_v128_load(previous + i));
+        changed |= U64(wasm_i8x16_bitmask(diff)) << i;
+    }
+    return changed;
+#elif defined(__aarch64__) && defined(__ARM_NEON) && !defined(__AARCH64EB__)
+    // Pack byte mismatches into one bit per square by summing disjoint bits.
+    const uint8x16_t bits = {1,2,4,8,16,32,64,128,1,2,4,8,16,32,64,128};
+    auto mark = [&](int i) {
+        return vbicq_u8(bits, vceqq_u8(vld1q_u8(current + i), vld1q_u8(previous + i)));
+    };
+    const auto pairs = vpaddq_u8(vpaddq_u8(mark(0), mark(16)), vpaddq_u8(mark(32), mark(48)));
+    return vgetq_lane_u64(vreinterpretq_u64_u8(vpaddq_u8(pairs, pairs)), 0);
+#else
+    U64 changed = 0;
+    for (int i = 0; i < 64; ++i) changed |= U64(current[i] != previous[i]) << i;
+    return changed;
+#endif
+}
+}
+
+I16 Neural::evaluate208(const Board& board, const Context& ctx, bool white) {
+    // The network predicts for the mover. V4 static scores are White-relative.
+    if (white) return Head::score(with_rights<true>(piece_sum<true>(board), ctx.rights));
+    return -Head::score(with_rights<false>(piece_sum<false>(board), ctx.rights));
+}
+
+template<bool white>
+I16 Neural::Cache::incremental208(const Board& board, const Context& ctx, const Pieces& pieces) {
+    auto& prev = mover[white];
+    U64 changed = changed_squares(pieces.data(), prev.pieces.data());
+    // Limit FP32 drift to 31 updates. Rebuild directly for distant positions.
+    Hidden h;
+    if (!prev.remaining || pop_count(changed) > 10) {
+        h = piece_sum<white>(board);
+        prev.remaining = 31;
+    } else {
+        --prev.remaining;
+        h = prev.sum;
+        while (changed) {
+            const int sq = pop_lsb(changed);
+            if (prev.pieces[sq] != U8(Piece::NA)) {
+                const auto* row = piece_row<white>(sq, prev.pieces[sq]);
+                for (int i = 0; i < width; ++i) h[i] -= row[i];
+            }
+            if (pieces[sq] != U8(Piece::NA)) add_row(h, piece_row<white>(sq, pieces[sq]));
+        }
+    }
+    prev.sum = h;
+    prev.pieces = pieces;
+    const auto score = Head::score(with_rights<white>(h, ctx.rights), [&] {
+        return Head::score(with_rights<white>(piece_sum<white>(board), ctx.rights));
+    });
+    return white ? score : -score;
+}
+
+template I16 Neural::Cache::incremental208<true>(const Board&, const Context&, const Pieces&);
+template I16 Neural::Cache::incremental208<false>(const Board&, const Context&, const Pieces&);

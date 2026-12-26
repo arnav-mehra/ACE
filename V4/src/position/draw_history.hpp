@@ -86,6 +86,11 @@ public:
     enum class Status { None, Claimable, Automatic };
 
     Status status() const {
+        // Threefold needs two cycles of at least four plies each. A FEN can
+        // already be near the fifty-move threshold even with a short history.
+        const auto plies = count - 1 - history[count - 1].last_irreversible;
+        if (plies < 8 && halfmove_clock() < 100) return Status::None;
+
         const auto [repetitions, halfmoves] = get_rule_stats();
         if (repetitions >= 5 || halfmoves >= 150) return Status::Automatic;
         if (repetitions >= 3 || halfmoves >= 100) return Status::Claimable;

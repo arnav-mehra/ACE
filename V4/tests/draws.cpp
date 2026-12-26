@@ -64,6 +64,8 @@ int main() {
     load("startpos");
     for (int i = 0; i < 2; ++i) {
         for (auto move : {"g1f3", "g8f6", "f3g1", "f6g8"}) check(engine.play(move), move);
+        const auto expected = i == 0 ? DrawHistory::Status::None : DrawHistory::Status::Claimable;
+        check(engine.board().draw_history().status() == expected, "Earliest threefold repetition");
     }
     check(engine.search(3).score >= 0, "A claim is available but play may be better");
     load("7k/8/8/8/8/8/8/KR6 w - - 100 98");

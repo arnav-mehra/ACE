@@ -8,6 +8,7 @@
 #include <cmath>
 #include <cstdint>
 #include <limits>
+#include <type_traits>
 
 #if defined(__aarch64__) && defined(__ARM_NEON)
 #include <arm_neon.h>
@@ -100,7 +101,7 @@ struct Output {
 
     // Keep the uncommon sequential reduction out of the SIMD path so that
     // its temporaries do not force spills on every evaluation.
-    [[gnu::noinline]] static I16 sequential(const Hidden& h) {
+    [[gnu::noinline]] static float sequential(const Hidden& h) {
         Layer values;
         // Portable path and exact original order near half-centipawns.
         for (int j = 0; j < extra; ++j) {
@@ -109,10 +110,11 @@ struct Output {
                 value += weights[second + j * width + i] * h[i];
             values[j] = value;
         }
-        return static_cast<I16>(std::lround(output_score(values)));
+        return output_score(values);
     }
 
-    static I16 score(Hidden h) {
+    template<class Fallback = std::nullptr_t>
+    static I16 score(Hidden h, Fallback recompute = nullptr) {
 #if defined(__aarch64__) && defined(__ARM_NEON)
         for (int i = 0; i < width; i += 4) {
             const auto x = vld1q_f32(h.data() + i);
@@ -124,16 +126,27 @@ struct Output {
         for (int j = 0; j < extra; ++j)
             values[j] = weights[second_bias + j] + dot(h, weights.data() + second + j * width);
         const float cp = output_score(values);
-        const float rounded = std::round(cp);
         const float margin = error[width] + dot(h, error.data());
-        if (std::abs(cp - rounded) < 0.5f - margin) return static_cast<I16>(rounded);
 #else
         for (auto& v : h) {
             v = std::clamp(v, 0.f, 1.f);
             v *= v;
         }
+        const float cp = sequential(h);
+        constexpr float margin = 0;
 #endif
-        return sequential(h);
+        const float rounded = std::round(cp);
+        if constexpr (!std::is_same_v<Fallback, std::nullptr_t>) {
+            // Incremental FP32 sums can drift in either direction. Allow an
+            // extra 0.005 cp (empirical) before rounding at a half-centipawn.
+            if (std::abs(cp - rounded) >= 0.495f - margin) return recompute();
+        }
+#if defined(__aarch64__) && defined(__ARM_NEON)
+        else if (std::abs(cp - rounded) >= 0.5f - margin) {
+            return static_cast<I16>(std::lround(sequential(h)));
+        }
+#endif
+        return static_cast<I16>(rounded);
     }
 };
 } // namespace Neural::Input

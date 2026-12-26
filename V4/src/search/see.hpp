@@ -2,7 +2,6 @@
 
 #include "position/board.hpp"
 
-#include <algorithm>
 #include <type_traits>
 
 namespace SEE {
@@ -28,26 +27,31 @@ U64 attackers(Board& board, Square sq, U64 occ) {
 // Only the target changes hands. Removing each source from occupancy reveals
 // x-rays. The original piece on the target must never count as an attacker.
 template<class Side>
-int recapture(Board& board, Square target, U64 occ, int victim) {
+bool recapture_at_least(Board& board, Square target, U64 occ, int victim, int required) {
+    if (required <= 0) return true; // Declining the exchange gains zero.
+    const bool promotion_rank = target < 8 || target >= 56;
+    if (required > victim && !promotion_rank) return false;
+
     const U64 candidates = attackers<Side>(board, target, occ);
-    if (!candidates) return 0;
+    if (!candidates) return false;
     for (int pc = Side::PAWN; pc <= Side::KING; ++pc) {
         U64 sources = candidates & board.get_bitboard(pc);
         while (sources) {
             const U64 next = occ & ~(1ULL << pop_lsb(sources));
             const Square king = pc == Side::KING ? target : lsb(board.get_bitboard(Side::KING));
             if (attackers<Other<Side>>(board, king, next) & ~(1ULL << target)) continue;
-            if (pc == Side::KING) return victim;
+            if (pc == Side::KING) return victim >= required;
 
             // Take the least valuable legal attacker. Either side can stop.
-            const bool promotes = pc == Side::PAWN && (target < 8 || target >= 56);
+            const bool promotes = pc == Side::PAWN && promotion_rank;
             const int cost = value[pc - Side::PAWN];
             const int bonus = promotes ? value[4] - cost : 0;
-            const int reply = recapture<Other<Side>>(board, target, next, cost + bonus);
-            return std::max(0, victim + bonus - reply);
+            // The opponent must gain one more than our surplus to refute the capture.
+            const int reply_needed = victim + bonus - required + 1;
+            return !recapture_at_least<Other<Side>>(board, target, next, cost + bonus, reply_needed);
         }
     }
-    return 0;
+    return false;
 }
 
 // For a regular capture the target stays occupied. Ordering can supply the
@@ -57,7 +61,8 @@ bool loses_material(Board& board, Move move, Piece attacker, U64 after) {
     if (move.get_flag() != Flag::REGULAR || move.get_capture() == Piece::NA) return false;
     const int captured = value[int(move.get_capture()) % 6];
     const int moved = value[int(attacker) % 6];
-    return moved > captured && recapture<Other<Mover>>(board, move.get_to(), after, moved) > captured;
+    return moved > captured &&
+           recapture_at_least<Other<Mover>>(board, move.get_to(), after, moved, captured + 1);
 }
 
 // Called after making a legal tactical move outside check. A check can force

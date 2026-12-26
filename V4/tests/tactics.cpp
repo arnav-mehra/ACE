@@ -59,13 +59,16 @@ void exchange(const char* fen, const char* uci, int gain, bool prune) {
         const auto sq = move.get_to();
         const int victim = SEE::value[int(board.get_board(sq)) % 6];
         const bool black_moved = engine.white_to_move();
-        const int reply = black_moved ? SEE::recapture<White>(board, sq, board.get_occ(), victim)
-                                      : SEE::recapture<Black>(board, sq, board.get_occ(), victim);
+        auto gains = [&](int required) {
+            return black_moved
+                ? SEE::recapture_at_least<White>(board, sq, board.get_occ(), victim, required)
+                : SEE::recapture_at_least<Black>(board, sq, board.get_occ(), victim, required);
+        };
         const bool skipped = black_moved ? SEE::prune<Black>(board, move)
                                         : SEE::prune<White>(board, move);
-        if (reply != gain || skipped != prune) {
+        if (!gains(gain) || gains(gain + 1) || skipped != prune) {
             ++failures;
-            std::cerr << fen << " after " << uci << " reply gain " << reply
+            std::cerr << fen << " after " << uci << " expected reply gain " << gain
                       << ", pruned " << skipped << '\n';
         }
         return;

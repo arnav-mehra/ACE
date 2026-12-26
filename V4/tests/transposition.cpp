@@ -11,6 +11,35 @@ void check(bool ok, const char* description) {
     }
 }
 
+template<class Color>
+void check_tt_moves(const char* fen) {
+    Board board;
+    bool white;
+    auto ctx = board.from_fen(fen, white);
+    MoveList moves;
+    board.gen_moves<Color, GenType::PSEUDOS>(moves, ctx);
+    bool expected[64][64] = {};
+    for (Move move : moves.view()) {
+        const bool regular = move.get_flag() == Flag::REGULAR;
+        check(board.pseudo_legal_regular<Color>(move) == regular, fen);
+        if (regular) expected[move.get_from()][move.get_to()] = true;
+    }
+    // Include blocked moves and stale metadata from an unrelated entry.
+    for (Square from = 0; from < 64; ++from) {
+        for (Square to = 0; to < 64; ++to) {
+            Move move(from, to, Flag::REGULAR);
+            const auto capture = board.get_board(to);
+            const bool reversible = capture == Piece::NA && board.get_board(from) != Piece(Color::PAWN);
+            move.set_metadata(capture, reversible);
+            check(board.pseudo_legal_regular<Color>(move) == expected[from][to], fen);
+            move.set_metadata(capture, !reversible);
+            check(!board.pseudo_legal_regular<Color>(move), "Stale TT reversibility");
+            move.set_metadata(capture == Piece::NA ? Piece(Color::OPP_PAWN) : Piece::NA, reversible);
+            check(!board.pseudo_legal_regular<Color>(move), "Stale TT capture");
+        }
+    }
+}
+
 void compare_search(const char* fen) {
     Board board;
     bool white;
@@ -83,6 +112,9 @@ int main() {
     check(!disabled.probe(1, 0, 4, 0, -100, 100).cutoff, "Disabled table reused a score");
 
     init();
+    check_tt_moves<White>("startpos");
+    check_tt_moves<White>("r3k2r/8/8/3pP3/8/8/8/R3K2R w KQkq d6 0 2");
+    check_tt_moves<Black>("4k3/8/8/8/3pP3/8/1p6/R3K3 b - e3 0 2");
     compare_search("startpos");
     compare_search("rnb1kbnr/5ppp/p1p5/1pPpp1q1/1P4P1/7P/PQ1PPP2/RNB1KBNR b KQkq - 1 7");
     compare_search("rnbqkbnr/pp1p4/5p1p/2p3p1/2P1p3/Q2P2PB/PP2PP1P/RNBK2NR b kq - 1 7");

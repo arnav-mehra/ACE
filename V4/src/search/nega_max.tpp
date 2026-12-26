@@ -92,28 +92,47 @@ MoveScore Search::nega_max(
     }
 
     MoveList ml;
-    b.gen_moves<Color, GenType::PSEUDOS>(ml, ctx, &safety);
-    const auto moves = ml.view();
     // With at most two plies left, the TT child cannot update this side's
     // history or this depth's killers. Deeper searches must score up front.
-    bool deferred = ply > 0 && depth <= 2 && priority_move.get_raw() &&
-                    MoveOrdering::take_priority(moves, priority_move);
-    if (!deferred) MoveOrdering::score_moves<Color>(params, killers, b, moves, priority_move, depth);
-    if (root_order) {
-        // The optional root ordering uses the heuristic order to break ties.
-        ml.sort();
-        root_order->apply(ml, priority_move);
+    const bool shallow_tt = ply > 0 && depth <= 2 && priority_move.get_raw();
+    bool generation_pending = shallow_tt && !safety.checkers && b.pseudo_legal_regular<Color>(priority_move);
+    std::span<Move> moves;
+    bool deferred = false;
+    if (generation_pending) {
+        priority_move.set_score(MoveOrdering::MAX_SCORE);
+        moves = std::span<Move>(&priority_move, 1);
+    } else {
+        b.gen_moves<Color, GenType::PSEUDOS>(ml, ctx, &safety);
+        moves = ml.view();
+        deferred = shallow_tt && MoveOrdering::take_priority(moves, priority_move);
+        if (!deferred) MoveOrdering::score_moves<Color>(params, killers, b, moves, priority_move, depth);
+        if (root_order) {
+            // The optional root ordering uses the heuristic order to break ties.
+            ml.sort();
+            root_order->apply(ml, priority_move);
+        }
     }
 
     MoveScore best = { Move(), -SCORE_INF };
     I16 legal_move_count = 0;
 
-    for (auto remaining = moves; !remaining.empty(); remaining = remaining.subspan(1)) {
+    for (auto remaining = moves; ; remaining = remaining.subspan(1)) {
+        if (remaining.empty()) {
+            if (!generation_pending) break;
+            generation_pending = false;
+            b.gen_moves<Color, GenType::PSEUDOS>(ml, ctx, &safety);
+            // The TT move failed to cut off. Skip it only on an exact match.
+            remaining = ml.view();
+            if (MoveOrdering::take_priority(remaining, priority_move))
+                remaining = remaining.subspan(1);
+            if (remaining.empty()) break;
+            deferred = true;
+        }
         if (deferred && remaining.data() != moves.data()) {
             MoveOrdering::score_moves<Color>(params, killers, b, remaining, priority_move, depth);
             deferred = false;
         }
-        if (!deferred && !root_order) MoveOrdering::pick_next(remaining);
+        if (!generation_pending && !deferred && !root_order) MoveOrdering::pick_next(remaining);
         Move& move = remaining.front();
         if (ply == 0 && root_moves &&
             std::find(root_moves->begin(), root_moves->end(), move.to_string()) == root_moves->end()) {

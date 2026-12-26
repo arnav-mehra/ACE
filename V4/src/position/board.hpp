@@ -101,6 +101,7 @@ public:
 
     // movegen.tpp
 
+    template<class Color> bool pseudo_legal_regular(Move move);
     template<class Color> bool can_claim_by_move(Context&);
     template<class Color> Move first_legal_move(Context&);
     template<class Color> bool has_legal_move(Context& ctx) {

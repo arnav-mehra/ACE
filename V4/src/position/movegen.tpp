@@ -127,6 +127,36 @@ void Board::gen_piece_moves(MoveList &moves, U64 filter) {
     }
 }
 
+// Only ordinary moves outside check can bypass full generation. The search
+// still tests king safety after making the move.
+template<class Color>
+bool Board::pseudo_legal_regular(Move move) {
+    if (move.get_flag() != Flag::REGULAR) return false;
+    const auto from = move.get_from(), to = move.get_to();
+    const U64 target = move.get_to_bit();
+    const auto own = get_bitboard(Color::ALL);
+    if (!(own & move.get_from_bit()) || (own & target) ||
+        (get_bitboard(Color::OPP_KING) & target)) return false;
+    const auto pc = get_board(from);
+    const auto captured = get_board(to);
+    if (captured != move.get_capture() ||
+        bool(move.get_reversable()) != (captured == Piece::NA && pc != Piece(Color::PAWN))) return false;
+    switch (pc) {
+    case Piece(Color::PAWN):
+        if (target & Color::FINAL_RANK) return false;
+        if (captured != Piece::NA) return Color::PAWN_ATTACKS[from] & target;
+        return to == from + Color::FORWARD ||
+               ((target & Color::PAWN_DOUBLE_RANK) && to == from + 2 * Color::FORWARD &&
+                get_board(from + Color::FORWARD) == Piece::NA);
+    case Piece(Color::KNIGHT): return gen_piece_attacks<Color, Piece(Color::KNIGHT)>(from) & target;
+    case Piece(Color::BISHOP): return gen_piece_attacks<Color, Piece(Color::BISHOP)>(from) & target;
+    case Piece(Color::ROOK):   return gen_piece_attacks<Color, Piece(Color::ROOK)>(from) & target;
+    case Piece(Color::QUEEN):  return gen_piece_attacks<Color, Piece(Color::QUEEN)>(from) & target;
+    case Piece(Color::KING):   return gen_piece_attacks<Color, Piece(Color::KING)>(from) & target;
+    default: return false;
+    }
+}
+
 // CASTLES
 
 template<class Color, class Castle>

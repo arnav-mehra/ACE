@@ -87,6 +87,10 @@ aspiration=150
   checks, evasions and explicit mate searches are exempt. Legal move counts
   include tactical moves. Reductions also apply at the root. Set `lmr=0`
   to disable them.
+- From the twelfth legal move (`lmr_extra_move=12`), the default reduction
+  increases to two plies when at least four plies remain (`lmr_extra_depth=4`).
+  Set `lmr_extra_move=0` to keep the one-ply reduction throughout. Otherwise,
+  `lmr_extra_move` must be at least `lmr_first_move`.
 - An aspiration value of 0 uses full windows. Otherwise depth 2 uses the
   configured half-width. Later depths divide it by depth when decay is on,
   subject to the floor. All widths and evaluation weights are in centipawns.

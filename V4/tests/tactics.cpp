@@ -16,8 +16,9 @@ void expect(bool ok, std::string_view description, MoveScore result) {
               << ", score " << result.score << ")\n";
 }
 
-MoveScore search(const char* fen, U16 depth, bool mate_search = false) {
-    Engine engine;
+MoveScore search(const char* fen, U16 depth, bool mate_search = false,
+                 const Parameters& params = {}) {
+    Engine engine(params);
     if (!engine.set_position(fen)) {
         std::cerr << "Invalid test position: " << fen << '\n';
         std::exit(1);
@@ -110,6 +111,26 @@ void check_lmr() {
         expect(engine.context().hash == hash && engine.white_to_move(),
                "LMR must restore the root", result);
     }
+
+    // At depth three only the root can take a second ply off. The
+    // twentieth legal starting move is quiet and gets a zero-depth probe.
+    limits.depth = 3;
+    p.lmr_extra_depth = 3;
+    p.lmr_extra_move = 21;
+    Engine beyond(p);
+    auto normal = beyond.search(limits);
+    p.lmr_extra_move = 20;
+    Engine stepped(p);
+    auto reduced = stepped.search(limits);
+    expect(stepped.nodes_searched() != beyond.nodes_searched(),
+           "Apply the extra reduction at the legal move threshold", reduced);
+    p.lmr_extra_depth = 4;
+    Engine below(p);
+    auto unchanged = below.search(limits);
+    expect(below.nodes_searched() == beyond.nodes_searched() && normal.score == unchanged.score,
+           "Respect the extra reduction depth threshold", unchanged);
+    p.lmr_extra_move = 0;
+    limits.depth = 2;
 
     // The king has four legal escapes from the rook check.
     Engine evasions(p);
@@ -208,12 +229,16 @@ int main() {
     expect(knight.score == mated.score + 2, "Count the promotion ply in quiescence", knight);
 
     // Kf8 allows Qh8#. Kh7 delays mate until Kf7 Kh6 Qh4#.
-    // LMR can reduce the quiet Kf7, so also check the exact four-ply
-    // distance in mate mode and the default search one iteration later.
+    // The quiet Kf7 can lose up to two plies to LMR. Kh7 must still
+    // be preferred before the search proves the exact mate distance.
     const char* delay_fen = "6k1/8/4K3/8/3Q4/8/8/8 b - - 0 1";
-    auto delay = search(delay_fen, 4);
-    expect(delay.move.to_string() == "g8h7", "Delay forced mate with Kh7", delay);
-    for (auto result : {search(delay_fen, 4, true), search(delay_fen, 5)}) {
+    for (auto delay : {search(delay_fen, 4), search(delay_fen, 5)}) {
+        expect(delay.move.to_string() == "g8h7", "Delay forced mate with Kh7", delay);
+    }
+    Parameters single;
+    single.lmr_extra_move = 0;
+    for (auto result : {search(delay_fen, 4, true), search(delay_fen, 5, false, single),
+                        search(delay_fen, 6)}) {
         expect(result.move.to_string() == "g8h7" && result.score == mated.score + 4,
                "Find the four-ply mate after Kh7", result);
     }

@@ -23,6 +23,8 @@ void fields(auto& p, auto emit) {
     emit("lmr", p.lmr, 0, 1);
     emit("lmr_first_move", p.lmr_first_move, 2, 256);
     emit("lmr_reduction", p.lmr_reduction, 1, MAX_DEPTH - 1);
+    emit("lmr_extra_move", p.lmr_extra_move, 0, 256);
+    emit("lmr_extra_depth", p.lmr_extra_depth, 3, MAX_DEPTH);
     emit("pvs", p.pvs, 0, 1);
     emit("pvs_min_depth", p.pvs_min_depth, 1, MAX_DEPTH);
     emit("full_window_moves", p.full_window_moves, 1, 256);
@@ -83,6 +85,8 @@ void Parameters::validate() const {
         if (value < low || value > high)
             throw std::invalid_argument(name + " outside " + std::to_string(low) + ".." + std::to_string(high));
     });
+    if (lmr_extra_move && lmr_extra_move < lmr_first_move)
+        throw std::invalid_argument("lmr_extra_move must be zero or at least lmr_first_move");
     if (null_min_depth < null_reduction)
         throw std::invalid_argument("null_min_depth must be at least null_reduction");
 }

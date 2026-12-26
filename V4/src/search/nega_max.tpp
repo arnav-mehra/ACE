@@ -135,7 +135,9 @@ MoveScore Search::nega_max(
         if (reduce) {
             // A reduced probe can reach quiescence. Never cut off on its score.
             ++counters.lmr_reductions;
-            score = search_move(child_depth - params.lmr_reduction, alpha + 1);
+            const bool extra = params.lmr_extra_move && legal_move_count >= params.lmr_extra_move &&
+                               depth >= params.lmr_extra_depth && child_depth > params.lmr_reduction;
+            score = search_move(child_depth - params.lmr_reduction - extra, alpha + 1);
         }
         if (!reduce || (score > alpha && !stop_search)) {
             if (reduce) ++counters.lmr_researches;

@@ -76,8 +76,9 @@ bool check_see_order() {
     if (baseline.front() != "h1h2" || candidate.size() < 5 ||
         candidate[0] != "d1a4" || candidate[1] != "h1h2" ||
         candidate[2] != "d1d2" || candidate[3] != "d1d5" ||
-        order(true, 2, losing).front() != "d1d5" ||
-        order(true, 0) != order(false, 0)) return false;
+        order(true, 2, losing).front() != "d1d5") return false;
+    const auto lookups = killers.hits + killers.misses;
+    if (order(true, 0) != order(false, 0) || killers.hits + killers.misses != lookups) return false;
     std::sort(baseline.begin(), baseline.end());
     std::sort(candidate.begin(), candidate.end());
     return baseline == candidate;

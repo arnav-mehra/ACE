@@ -71,7 +71,8 @@ namespace MoveOrdering {
             }
             return rank(capture + (promotion ? bonus - p.capture_promotion_penalty : 0));
         }
-        if (killers.has_quiet(move, depth, p)) return rank(base + p.killer_offset);
+        // Quiescence never records killers at depth zero.
+        if (depth && killers.has_quiet(move, depth, p)) return rank(base + p.killer_offset);
         if (promotion) return rank(base - p.order[0] + bonus);
         return killers.history[piece <= Piece::WHITE_KING][move.get_from()][move.get_to()];
     }

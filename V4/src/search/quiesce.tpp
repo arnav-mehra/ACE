@@ -24,18 +24,18 @@ I16 Search::quiesce(
     }
     bool found_evasion = false;
 
-    MoveList ml;
-    if (in_check) {
-        // A king move or interposition can be the only way out of check.
-        MoveOrdering::generate<Color, GenType::PSEUDOS>(params, killers, b, ml, ctx, safety);
-    } else {
+    if (!in_check) {
         // Stalemate is a draw even if the static score would cut off.
         if (draw || !b.has_legal_move<Color>(ctx, safety)) return 0;
         const I16 eval = (turn ? 1 : -1) * evaluate_node(b, ctx, turn);
         if (eval >= beta) return beta;
         alpha = std::max(alpha, eval);
-        MoveOrdering::generate<Color, GenType::TACTICAL>(params, killers, b, ml, ctx, safety);
     }
+    MoveList ml;
+    if (in_check)
+        MoveOrdering::generate<Color, GenType::PSEUDOS>(params, killers, b, ml, ctx, safety);
+    else
+        MoveOrdering::generate<Color, GenType::TACTICAL>(params, killers, b, ml, ctx, safety);
 
     for (auto remaining = ml.view(); !remaining.empty(); remaining = remaining.subspan(1)) {
         MoveOrdering::pick_next(remaining);

@@ -13,6 +13,18 @@ if(MYCHESS_LTO)
         if(MYCHESS_HAS_FULL_LTO)
             add_compile_options($<$<CONFIG:Release>:-flto=full>)
             add_link_options($<$<CONFIG:Release>:-flto=full>)
+
+            # Full LTO runs LLVM's inliner again at link time. Probe both stages
+            # because the linker may not accept Clang's LLVM options.
+            include(CMakePushCheckState)
+            cmake_push_check_state(RESET)
+            set(CMAKE_REQUIRED_LINK_OPTIONS -flto=full -Wl,-mllvm,-inline-threshold=500)
+            check_cxx_compiler_flag("-flto=full;-mllvm;-inline-threshold=500" MYCHESS_HAS_INLINE_THRESHOLD)
+            cmake_pop_check_state()
+            if(MYCHESS_HAS_INLINE_THRESHOLD)
+                add_compile_options("$<$<CONFIG:Release>:SHELL:-mllvm -inline-threshold=500>")
+                add_link_options($<$<CONFIG:Release>:-Wl,-mllvm,-inline-threshold=500>)
+            endif()
         endif()
     else()
         include(CheckIPOSupported)

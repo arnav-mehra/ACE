@@ -121,19 +121,33 @@ MoveScore Search::nega_max(
         legal_move_count++;
 
         using Opponent = std::conditional_t<turn, Black, White>;
-        auto search_move = [&](I16 upper) -> I16 {
-            return -nega_max<Opponent>(b, new_ctx, depth - 1, -upper, -alpha, ply + 1).score;
+        auto search_move = [&](U16 child_depth, I16 upper) -> I16 {
+            return -nega_max<Opponent>(b, new_ctx, child_depth, -upper, -alpha, ply + 1).score;
         };
 
-        // Search the first legal move with the full window. Later moves
-        // only need to prove they beat the current alpha before a re-search.
-        const bool scout = params.pvs && depth >= params.pvs_min_depth &&
-                           legal_move_count > params.full_window_moves && alpha + 1 < beta;
         const U64 before = visited;
-        I16 score = search_move(scout ? alpha + 1 : beta);
-        if (scout && score > alpha && score < beta && !stop_search) {
-            ++counters.pvs_researches;
-            score = search_move(beta);
+        const U16 child_depth = depth - 1;
+        const bool reduce = params.lmr && child_depth >= params.lmr_reduction &&
+                            legal_move_count >= params.lmr_first_move && !mate_search &&
+                            !safety.in_check && move.get_capture() == Piece::NA &&
+                            move.get_flag() < Flag::KNIGHT_PROMO && !b.get_checks<Opponent>();
+        I16 score = 0;
+        if (reduce) {
+            // A reduced probe can reach quiescence. Never cut off on its score.
+            ++counters.lmr_reductions;
+            score = search_move(child_depth - params.lmr_reduction, alpha + 1);
+        }
+        if (!reduce || (score > alpha && !stop_search)) {
+            if (reduce) ++counters.lmr_researches;
+            // Verify promising reductions at normal depth, including at
+            // zero-window nodes where PVS needs no separate scout.
+            const bool scout = params.pvs && depth >= params.pvs_min_depth &&
+                               legal_move_count > params.full_window_moves && alpha + 1 < beta;
+            score = search_move(child_depth, scout ? alpha + 1 : beta);
+            if (scout && score > alpha && score < beta && !stop_search) {
+                ++counters.pvs_researches;
+                score = search_move(child_depth, beta);
+            }
         }
 
         // The mover can claim before playing the move, independently of

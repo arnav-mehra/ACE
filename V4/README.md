@@ -80,6 +80,13 @@ aspiration=150
   With default scores, safe captures precede killers and losing
   captures follow quiet moves with positive history. The priority move stays
   first. Set `see_order=0` to disable this ordering independently of `qsee`.
+- Late move reductions are on by default. Starting at the fourth legal
+  move (`lmr_first_move=4`), probe quiet moves one ply shallower
+  (`lmr_reduction=1`). At depth 2 the probe goes directly to quiescence.
+  A probe that beats alpha gets a normal-depth search. Captures, promotions,
+  checks, evasions and explicit mate searches are exempt. Legal move counts
+  include tactical moves. Reductions also apply at the root. Set `lmr=0`
+  to disable them.
 - An aspiration value of 0 uses full windows. Otherwise depth 2 uses the
   configured half-width. Later depths divide it by depth when decay is on,
   subject to the floor. All widths and evaluation weights are in centipawns.

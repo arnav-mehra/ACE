@@ -17,6 +17,9 @@ struct Parameters {
     int aspiration = 300;
     int aspiration_floor = 1;
     int aspiration_decay = 1;
+    int lmr = 1;
+    int lmr_first_move = 4;
+    int lmr_reduction = 1;
     int pvs = 1;
     int pvs_min_depth = 1;
     int full_window_moves = 1;

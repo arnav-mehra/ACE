@@ -20,6 +20,9 @@ void fields(auto& p, auto emit) {
     emit("aspiration", p.aspiration, 0, 3000);
     emit("aspiration_floor", p.aspiration_floor, 1, 3000);
     emit("aspiration_decay", p.aspiration_decay, 0, 1);
+    emit("lmr", p.lmr, 0, 1);
+    emit("lmr_first_move", p.lmr_first_move, 2, 256);
+    emit("lmr_reduction", p.lmr_reduction, 1, MAX_DEPTH - 1);
     emit("pvs", p.pvs, 0, 1);
     emit("pvs_min_depth", p.pvs_min_depth, 1, MAX_DEPTH);
     emit("full_window_moves", p.full_window_moves, 1, 256);

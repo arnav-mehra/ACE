@@ -16,7 +16,7 @@ void expect(bool ok, std::string_view description, MoveScore result) {
               << ", score " << result.score << ")\n";
 }
 
-MoveScore search(const char* fen, U16 depth) {
+MoveScore search(const char* fen, U16 depth, bool mate_search = false) {
     Engine engine;
     if (!engine.set_position(fen)) {
         std::cerr << "Invalid test position: " << fen << '\n';
@@ -24,7 +24,10 @@ MoveScore search(const char* fen, U16 depth) {
     }
     const auto hash = engine.context().hash;
     Board before = engine.board();
-    auto result = engine.search(depth);
+    SearchLimits limits;
+    limits.depth = depth;
+    limits.mate_search = mate_search;
+    auto result = engine.search(limits);
     Board after = engine.board();
     expect(before == after && hash == engine.context().hash &&
            before.draw_history().get_rule_stats() == after.draw_history().get_rule_stats(),
@@ -88,6 +91,52 @@ void check_exchanges() {
     exchange("7k/8/8/3pP3/8/8/8/K7 w - d6", "e5d6", 0, false);
 }
 
+void check_lmr() {
+    // With two plies left only the root can reduce. All 20 starting moves
+    // are quiet, so exactly 17 probes should reach quiescence directly.
+    SearchLimits limits;
+    limits.depth = 2;
+    Parameters p;
+    p.aspiration = 0;
+    for (bool pvs : {false, true}) {
+        p.pvs = pvs;
+        Engine engine(p);
+        const auto hash = engine.context().hash;
+        auto result = engine.search(limits);
+        const auto stats = engine.stats();
+        expect(stats.lmr_reductions == 17 && stats.lmr_researches > 0 &&
+               stats.lmr_researches <= stats.lmr_reductions,
+               "Reduce from move four and verify promising probes", result);
+        expect(engine.context().hash == hash && engine.white_to_move(),
+               "LMR must restore the root", result);
+    }
+
+    // The king has four legal escapes from the rook check.
+    Engine evasions(p);
+    if (!evasions.set_position("k3r3/8/8/8/8/8/8/4K3 w - -")) std::exit(1);
+    auto result = evasions.search(limits);
+    expect(!evasions.stats().lmr_reductions, "Never reduce evasions", result);
+
+    // The three king moves sort first. The last move, Rh2+, gives check.
+    p.previous_best = 0;
+    Engine checks(p);
+    if (!checks.set_position("7k/8/8/8/8/8/3R4/7K w - -")) std::exit(1);
+    limits.root_moves = std::vector<std::string>{"h1g1", "h1h2", "h1g2", "d2h2"};
+    result = checks.search(limits);
+    expect(!checks.stats().lmr_reductions, "Never reduce a checking move", result);
+
+    limits.root_moves.reset();
+    limits.mate_search = true;
+    Engine mate(p);
+    result = mate.search(limits);
+    expect(!mate.stats().lmr_reductions, "Disable reductions in mate search", result);
+    limits.mate_search = false;
+    p.lmr_reduction = 2;
+    Engine shallow(p);
+    result = shallow.search(limits);
+    expect(!shallow.stats().lmr_reductions, "Never reduce below depth zero", result);
+}
+
 void compare_pvs(const char* fen, U16 depth, bool use_tt, bool expect_research) {
     Board board;
     bool white;
@@ -111,6 +160,7 @@ void compare_pvs(const char* fen, U16 depth, bool use_tt, bool expect_research) 
 int main() {
     init();
     check_exchanges();
+    check_lmr();
     for (bool enabled : {false, true}) {
         Parameters params;
         params.qsee = enabled;
@@ -158,9 +208,15 @@ int main() {
     expect(knight.score == mated.score + 2, "Count the promotion ply in quiescence", knight);
 
     // Kf8 allows Qh8#. Kh7 delays mate until Kf7 Kh6 Qh4#.
-    auto delay = search("6k1/8/4K3/8/3Q4/8/8/8 b - - 0 1", 4);
-    expect(delay.move.to_string() == "g8h7" && delay.score == mated.score + 4,
-           "Delay forced mate with Kh7", delay);
+    // LMR can reduce the quiet Kf7, so also check the exact four-ply
+    // distance in mate mode and the default search one iteration later.
+    const char* delay_fen = "6k1/8/4K3/8/3Q4/8/8/8 b - - 0 1";
+    auto delay = search(delay_fen, 4);
+    expect(delay.move.to_string() == "g8h7", "Delay forced mate with Kh7", delay);
+    for (auto result : {search(delay_fen, 4, true), search(delay_fen, 5)}) {
+        expect(result.move.to_string() == "g8h7" && result.score == mated.score + 4,
+               "Find the four-ply mate after Kh7", result);
+    }
 
     for (bool use_tt : {false, true}) {
         // g1h3 is tried before g1f3. The scout establishes a bound,

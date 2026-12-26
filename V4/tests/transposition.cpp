@@ -19,13 +19,25 @@ void compare_search(const char* fen) {
         return white ? search.run<White>(board, ctx, 4)
                      : search.run<Black>(board, ctx, 4);
     };
-    Search off(false), on;
+    // TT move ordering can change which moves LMR reduces. Compare
+    // scores at the same full depth, then check reuse with defaults.
+    Parameters params;
+    params.lmr = 0;
+    Search on(params);
+    params.tt = 0;
+    Search off(params);
     auto expected = run(off);
     auto actual = run(on);
     check(!off.stats().tt_hits && !off.stats().tt_misses, "Disabled search used the table");
     check(on.stats().tt_hits && on.stats().tt_cutoffs, "Search never reused a cached score");
     check(actual.score == expected.score && actual.move.get_masked() == expected.move.get_masked(),
           fen);
+
+    Search defaults;
+    run(defaults);
+    const auto cutoffs = defaults.stats().tt_cutoffs;
+    run(defaults);
+    check(defaults.stats().tt_cutoffs > cutoffs, "Default search failed to reuse cached scores");
 }
 }
 

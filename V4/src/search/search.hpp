@@ -41,6 +41,8 @@ struct SearchStats {
     U64 quiesce_nodes = 0;
     U64 qsee_prunes = 0;
     U64 negamax_nodes = 0;
+    U64 lmr_reductions = 0;
+    U64 lmr_researches = 0;
     U64 pvs_researches = 0;
     U64 null_cutoffs = 0;
     U64 null_searches = 0;

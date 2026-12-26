@@ -86,15 +86,6 @@ struct Output {
         return rows;
     }();
 
-    static float dot(const Hidden& h, const float* w) {
-        float32x4_t a{}, b{};
-        for (int i = 0; i < width; i += 8) {
-            a = vfmaq_f32(a, vld1q_f32(h.data() + i), vld1q_f32(w + i));
-            b = vfmaq_f32(b, vld1q_f32(h.data() + i + 4), vld1q_f32(w + i + 4));
-        }
-        return vaddvq_f32(vaddq_f32(a, b));
-    }
-
     // Allow for both reduction orders. Each term passes through at most
     // 65 roundings in the scalar dot or 12 in the vector dot, plus at most
     // 7 in each output calculation. Use 104 half-epsilons with slack for
@@ -125,27 +116,34 @@ struct Output {
     template<class Fallback = std::nullptr_t>
     static I16 score(Hidden h, Fallback recompute = nullptr) {
 #if defined(__aarch64__) && defined(__ARM_NEON)
-        for (int i = 0; i < width; i += 4) {
-            const auto x = vld1q_f32(h.data() + i);
-            const auto clipped = vminq_f32(vmaxq_f32(x, vdupq_n_f32(0)), vdupq_n_f32(1));
-            vst1q_f32(h.data() + i, vmulq_f32(clipped, clipped));
-        }
-
         // Eight independent sums preserve the original vector dot's FP32 reduction order.
         float32x4_t acc[8]{};
+        float32x4_t margins[2]{};
 #if defined(__clang__)
 #pragma clang loop unroll(full)
 #endif
-        for (int i = 0; i < width; ++i) {
-            const auto row = vld1q_f32(transposed.data() + i * extra);
-            acc[i % 8] = vfmaq_n_f32(acc[i % 8], row, h[i]);
+        for (int i = 0; i < width; i += 4) {
+            const auto x = vld1q_f32(h.data() + i);
+            const auto clipped = vminq_f32(vmaxq_f32(x, vdupq_n_f32(0)), vdupq_n_f32(1));
+            const auto active = vmulq_f32(clipped, clipped);
+            // Only the sequential fallback needs a copy of the activated inputs.
+            if constexpr (std::is_same_v<Fallback, std::nullptr_t>)
+                vst1q_f32(h.data() + i, active);
+
+            auto& margin = margins[(i / 4) % 2];
+            margin = vfmaq_f32(margin, active, vld1q_f32(error.data() + i));
+            for (int j = 0; j < 4; ++j) {
+                const auto row = vld1q_f32(transposed.data() + (i + j) * extra);
+                auto& sum = acc[i % 8 + j];
+                sum = vfmaq_n_f32(sum, row, active[j]);
+            }
         }
         for (int i = 0; i < 4; ++i) acc[i] = vaddq_f32(acc[i], acc[i + 4]);
         const auto sum = vaddq_f32(vaddq_f32(acc[0], acc[1]), vaddq_f32(acc[2], acc[3]));
         Layer values;
         vst1q_f32(values.data(), vaddq_f32(vld1q_f32(weights.data() + second_bias), sum));
         const float cp = output_score(values);
-        const float margin = error[width] + dot(h, error.data());
+        const float margin = error[width] + vaddvq_f32(vaddq_f32(margins[0], margins[1]));
 #else
         for (auto& v : h) {
             v = std::clamp(v, 0.f, 1.f);

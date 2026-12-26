@@ -4,6 +4,26 @@
 #include <iostream>
 
 namespace {
+bool check_lazy_order() {
+    // Exercise equal scores and the switch to overflow storage.
+    for (int size : {0, 1, 2, 3, 4, 95, 96, 97, 130}) {
+        MoveList list;
+        for (int i = 0; i < size; ++i) {
+            Move move(i + 1);
+            move.set_score((i * 3) % 5);
+            list.add(move);
+        }
+        MoveList expected = list;
+        expected.sort();
+        int index = 0;
+        for (auto remaining = list.view(); !remaining.empty(); remaining = remaining.subspan(1)) {
+            MoveOrdering::pick_next(remaining);
+            if (remaining.front().get_raw() != expected[index++].get_raw()) return false;
+        }
+    }
+    return true;
+}
+
 bool check_root_order() {
     RootMoveOrder costs;
     Move best(62, 45, Flag::REGULAR);
@@ -41,6 +61,10 @@ bool check_root_order() {
 } // namespace
 
 int main() {
+    if (!check_lazy_order()) {
+        std::cerr << "Lazy selection changed the packed move order\n";
+        return 1;
+    }
     if (!check_root_order()) {
         std::cerr << "Root subtree ordering, tie-break or move identity failed\n";
         return 1;

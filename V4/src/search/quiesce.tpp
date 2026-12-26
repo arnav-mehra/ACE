@@ -37,8 +37,9 @@ I16 Search::quiesce(
         MoveOrdering::generate<Color, GenType::TACTICAL>(params, killers, b, ml, ctx, safety);
     }
 
-    for (Move& move : ml.view()) {
-        // do move
+    for (auto remaining = ml.view(); !remaining.empty(); remaining = remaining.subspan(1)) {
+        MoveOrdering::pick_next(remaining);
+        Move& move = remaining.front();
         Context new_ctx = b.do_generated_move<Color>(move, ctx);
 
         // filter out illegal moves

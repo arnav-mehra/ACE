@@ -95,13 +95,18 @@ MoveScore Search::nega_max(
 
     MoveList ml;
     MoveOrdering::generate<Color, GenType::PSEUDOS>(params, killers, b, ml, ctx, safety, priority_move, depth);
-    if (root_order) root_order->apply(ml, priority_move);
+    if (root_order) {
+        // The optional root ordering uses the heuristic order to break ties.
+        ml.sort();
+        root_order->apply(ml, priority_move);
+    }
 
     MoveScore best = { Move(), -SCORE_INF };
     I16 legal_move_count = 0;
 
-    for (Move& move : ml.view()) {
-        // do move
+    for (auto remaining = ml.view(); !remaining.empty(); remaining = remaining.subspan(1)) {
+        if (!root_order) MoveOrdering::pick_next(remaining);
+        Move& move = remaining.front();
         if (ply == 0 && root_moves &&
             std::find(root_moves->begin(), root_moves->end(), move.to_string()) == root_moves->end()) {
             continue;

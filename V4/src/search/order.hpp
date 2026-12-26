@@ -3,6 +3,7 @@
 #include "history.hpp"
 #include "position/board.hpp"
 #include <algorithm>
+#include <span>
 #include <unordered_map>
 
 // Only the root has the same set of moves on every iteration.
@@ -64,6 +65,15 @@ namespace MoveOrdering {
         return killers.history[piece <= Piece::WHITE_KING][move.get_from()][move.get_to()];
     }
 
+    // Select only the next move. Compare the packed words so ties follow MoveList::sort.
+    inline void pick_next(std::span<Move> remaining) {
+        Move* best = remaining.data();
+        for (Move& candidate : remaining.subspan(1)) {
+            if (candidate > *best) best = &candidate;
+        }
+        if (best != remaining.data()) std::swap(remaining.front(), *best);
+    }
+
     template<class Color, GenType type>
     void generate(const Parameters& p, KillerTable& killers, Board& board, MoveList& moves,
                   Context& ctx, const Board::KingSafety& safety, Move priority = {}, U16 depth = 0) {
@@ -71,6 +81,5 @@ namespace MoveOrdering {
         for (Move& move : moves.view()) {
             move.set_score(score(p, killers, board, move, priority, depth));
         }
-        moves.sort();
     }
 }

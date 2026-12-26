@@ -89,7 +89,7 @@ public:
 
     // Valid only for moves generated from this parent position.
     struct KingSafety {
-        bool in_check;
+        U64 checkers;
         U64 sensitive;
 
         bool needs_check(Move move) const {

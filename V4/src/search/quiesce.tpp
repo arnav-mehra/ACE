@@ -11,7 +11,7 @@ I16 Search::quiesce(
     counters.quiesce_nodes++;
 
     const auto safety = b.king_safety<Color>();
-    const bool in_check = safety.in_check;
+    const bool in_check = safety.checkers;
     const auto status = b.draw_history().status();
     const bool draw = b.dead_position(ctx) || status == DrawHistory::Status::Automatic;
     if (status == DrawHistory::Status::Claimable ||

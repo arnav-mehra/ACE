@@ -62,7 +62,7 @@ MoveScore Search::nega_max(
         );
         bool has_static_req = static_eval > beta + params.null_margin;
 
-        if (has_piece_req && !safety.in_check && has_static_req) {
+        if (has_piece_req && !safety.checkers && has_static_req) {
             int bound = (int)beta - (in_null_search ? params.null_nested_offset : 0);
             I16 b1 = (I16)std::clamp(-bound, -SCORE_INF, SCORE_INF);
             I16 b2 = (I16)std::clamp(1 - bound, -SCORE_INF, SCORE_INF);
@@ -129,7 +129,7 @@ MoveScore Search::nega_max(
         const U16 child_depth = depth - 1;
         const bool reduce = params.lmr && child_depth >= params.lmr_reduction &&
                             legal_move_count >= params.lmr_first_move && !mate_search &&
-                            !safety.in_check && move.get_capture() == Piece::NA &&
+                            !safety.checkers && move.get_capture() == Piece::NA &&
                             move.get_flag() < Flag::KNIGHT_PROMO && !b.get_checks<Opponent>();
         I16 score = 0;
         if (reduce) {
@@ -172,7 +172,7 @@ MoveScore Search::nega_max(
     // Checkmate or Stalemate.
 
     if (legal_move_count == 0) {
-        I16 score = safety.in_check ? Mate::mated_at(ply) : 0;
+        I16 score = safety.checkers ? Mate::mated_at(ply) : 0;
         return { Move(), score };
     }
 

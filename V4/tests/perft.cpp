@@ -60,7 +60,7 @@ int main() {
         for (int i = 0; i < moves.size(); ++i) {
             Move move = moves[i];
             const bool verify = safety.needs_check(move);
-            if ((move.get_flag() != Flag::REGULAR || safety.in_check) && !verify) return 1;
+            if ((move.get_flag() != Flag::REGULAR || safety.checkers) && !verify) return 1;
             board.do_generated_move<White>(move, ctx);
             if (!verify && board.get_checks<White>()) return 1;
             board.undo_move<White>(move);
@@ -70,6 +70,18 @@ int main() {
     Perft::Stats divide{1, {}};
     Perft::_run<White>(fresh, initial, 1, divide);
     if (divide.move_hist.size() != 20 || divide.move_hist.at("e2e4") != 1) return 1;
+    // Check evasions whose destination alone can be misleading.
+    for (auto [fen, reply] : {
+        std::pair{"k7/8/8/3pP3/4K3/8/8/8 w - d6 0 2", "e5d6"},
+        std::pair{"k7/8/8/8/r6K/8/4P3/8 w - - 0 1", "e2e4"},
+        std::pair{"r6K/3P4/8/8/8/8/8/k7 w - - 0 1", "d7d8n"},
+        std::pair{"r6K/1P6/8/8/8/8/8/k7 w - - 0 1", "b7a8q"},
+        std::pair{"k7/8/8/8/8/5n2/6P1/4K3 w - - 0 1", "g2f3"},
+    }) {
+        auto ctx = fresh.from_fen(fen, white);
+        Perft::_run<White>(fresh, ctx, 1, divide);
+        if (!divide.move_hist.contains(reply)) return 1;
+    }
     auto promo = fresh.from_fen("1r5k/P7/8/8/8/8/8/7K w - - 0 1", white);
     Perft::_run<White>(fresh, promo, 1, divide);
     if (divide.move_hist.contains("e2e4")) return 1;

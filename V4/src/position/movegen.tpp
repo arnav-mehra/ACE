@@ -3,8 +3,8 @@
 template<class Color, GenType Gn>
 void Board::gen_pawn_moves(MoveList &moves, Context& ctx, U64 filter) {
     if (Gn == GenType::PSEUDOS) {
-        gen_pawn_moves<Color, GenType::CAPTURES>(moves, ctx, this->get_bitboard(Color::OPP_ALL));
-        gen_pawn_moves<Color, GenType::QUIETS  >(moves, ctx, this->get_unocc());
+        gen_pawn_moves<Color, GenType::CAPTURES>(moves, ctx, filter & get_bitboard(Color::OPP_ALL));
+        gen_pawn_moves<Color, GenType::QUIETS  >(moves, ctx, filter & get_unocc());
         return;
     }
 
@@ -12,8 +12,10 @@ void Board::gen_pawn_moves(MoveList &moves, Context& ctx, U64 filter) {
     U64 reg_pawns   = this->bitboards[Color::PAWN] & ~Color::PAWN_FINAL_RANK;
 
     if constexpr (Gn == GenType::QUIETS || Gn == GenType::BLOCKS) {
-        U64 singles = shift<Color::FORWARD>(reg_pawns)   & filter;
-        U64 doubles = shift<Color::FORWARD>(singles)     & filter & Color::PAWN_DOUBLE_RANK;
+        // A double push can block a check even when its first step cannot.
+        const U64 first_step = shift<Color::FORWARD>(reg_pawns) & get_unocc();
+        U64 singles = first_step & filter;
+        U64 doubles = shift<Color::FORWARD>(first_step) & filter & Color::PAWN_DOUBLE_RANK;
 
         while (singles) {
             Square to = pop_lsb(singles);
@@ -69,6 +71,7 @@ void Board::gen_pawn_moves(MoveList &moves, Context& ctx, U64 filter) {
             moves.add_promos<Color>(from, to, get_board(to));
         }
 
+        // En passant can remove a checker on a different square from the destination.
         if (ctx.en_passant) {
             U64 pot_l_attackers = 1ULL << (ctx.en_passant - Color::FORWARD_RIGHT);
             U64 pot_r_attackers = 1ULL << (ctx.en_passant - Color::FORWARD_LEFT );
@@ -148,16 +151,25 @@ void Board::gen_moves(MoveList& moves, Context& ctx, const KingSafety* safety) {
                : Gn == GenType::PSEUDOS  ? ~this->get_bitboard(Color::ALL)
                : 0ULL;
 
+    const U64 king_filter = filter;
+    if constexpr (Gn == GenType::PSEUDOS) {
+        if (safety && safety->checkers) {
+            // Only the king can escape double check. Otherwise capture or block.
+            const U64 checkers = safety->checkers;
+            filter &= pop_count(checkers) > 1 ? 0ULL : get_check_blocks<Color>(checkers);
+        }
+    }
+
     this->gen_pawn_moves <Color, Gn>(moves, ctx, filter);
 
     this->gen_piece_moves<Color, (Piece)Color::KNIGHT>(moves, filter);
     this->gen_piece_moves<Color, (Piece)Color::BISHOP>(moves, filter);
     this->gen_piece_moves<Color, (Piece)Color::ROOK  >(moves, filter);
     this->gen_piece_moves<Color, (Piece)Color::QUEEN >(moves, filter);
-    this->gen_piece_moves<Color, (Piece)Color::KING  >(moves, filter);
+    this->gen_piece_moves<Color, (Piece)Color::KING  >(moves, king_filter);
 
     if constexpr (Gn == GenType::QUIETS || Gn == GenType::PSEUDOS) {
-        if (safety ? !safety->in_check : !get_checks<Color>()) {
+        if (safety ? !safety->checkers : !get_checks<Color>()) {
             this->gen_castle<Color, typename Color::OO >(moves, ctx);
             this->gen_castle<Color, typename Color::OOO>(moves, ctx);
         }

@@ -9,9 +9,10 @@ using namespace std;
 
 int16_t Board::evaluate() {
 
-    //king precondition
-    if (getK() == 0) { return -10000; }
-    if (getk() == 0) { return 10000; }
+    // Negamax expects every score from the side to move, including king captures.
+    const int perspective = turn ? 1 : -1;
+    if (getK() == 0) { return -10000 * perspective; }
+    if (getk() == 0) { return 10000 * perspective; }
 
     
     // peSTO's
@@ -38,7 +39,7 @@ int16_t Board::evaluate() {
     addEvals(5, lsb(getK())); addEvals(11, lsb(getk()));
 
     if (gamePhase > 24) { gamePhase = 24; }
-    return (turn? 1: -1) * (midEval * gamePhase + endEval * (24 - gamePhase))/24;
+    return perspective * (midEval * gamePhase + endEval * (24 - gamePhase))/24;
 }
 
 

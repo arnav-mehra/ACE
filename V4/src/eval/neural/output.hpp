@@ -76,8 +76,17 @@ struct Output {
     }
 
 #if defined(__aarch64__) && defined(__ARM_NEON)
+    // Each NEON load supplies one input's weights for all four outputs.
+    static_assert(extra == 4 && width % 8 == 0);
+    alignas(64) static constexpr auto transposed = [] {
+        std::array<float, width * extra> rows{};
+        for (int i = 0; i < width; ++i)
+            for (int j = 0; j < extra; ++j)
+                rows[i * extra + j] = weights[second + j * width + i];
+        return rows;
+    }();
+
     static float dot(const Hidden& h, const float* w) {
-        static_assert(width % 8 == 0);
         float32x4_t a{}, b{};
         for (int i = 0; i < width; i += 8) {
             a = vfmaq_f32(a, vld1q_f32(h.data() + i), vld1q_f32(w + i));
@@ -122,9 +131,19 @@ struct Output {
             vst1q_f32(h.data() + i, vmulq_f32(clipped, clipped));
         }
 
+        // Eight independent sums preserve the original vector dot's FP32 reduction order.
+        float32x4_t acc[8]{};
+#if defined(__clang__)
+#pragma clang loop unroll(full)
+#endif
+        for (int i = 0; i < width; ++i) {
+            const auto row = vld1q_f32(transposed.data() + i * extra);
+            acc[i % 8] = vfmaq_n_f32(acc[i % 8], row, h[i]);
+        }
+        for (int i = 0; i < 4; ++i) acc[i] = vaddq_f32(acc[i], acc[i + 4]);
+        const auto sum = vaddq_f32(vaddq_f32(acc[0], acc[1]), vaddq_f32(acc[2], acc[3]));
         Layer values;
-        for (int j = 0; j < extra; ++j)
-            values[j] = weights[second_bias + j] + dot(h, weights.data() + second + j * width);
+        vst1q_f32(values.data(), vaddq_f32(vld1q_f32(weights.data() + second_bias), sum));
         const float cp = output_score(values);
         const float margin = error[width] + dot(h, error.data());
 #else

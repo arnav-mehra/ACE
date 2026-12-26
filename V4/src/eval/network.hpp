@@ -20,8 +20,7 @@ namespace Neural {
         struct Entry {
             Pieces pieces;
             I16 score;
-            U8 rights = 0xff;
-            bool white;
+            U16 tag = 0xffff; // Valid tags use only the low 15 bits.
         };
         std::vector<Entry> entries;
 

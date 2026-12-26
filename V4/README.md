@@ -72,6 +72,10 @@ aspiration=150
 
 - Switches take 0 or 1. The null reduction includes the pass and cannot exceed
   the minimum depth. The original check, mate and stalemate guards stay active.
+- Quiescence uses static exchange evaluation (SEE) to skip regular captures
+  that lose material on the destination square. Checks, evasions, promotions,
+  en passant and explicit mate searches are exempt. Set `qsee=0` to disable
+  this pruning. Move ordering and full-depth move selection are unchanged.
 - An aspiration value of 0 uses full windows. Otherwise depth 2 uses the
   configured half-width. Later depths divide it by depth when decay is on,
   subject to the floor. All widths and evaluation weights are in centipawns.

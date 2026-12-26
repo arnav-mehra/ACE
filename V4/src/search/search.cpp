@@ -1,6 +1,7 @@
 #include "search.hpp"
 
 #include "order.hpp"
+#include "see.hpp"
 
 #include <algorithm>
 #include <limits>

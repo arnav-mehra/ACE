@@ -10,6 +10,7 @@
 namespace {
 // One registry for parsing, bounds checking and machine-readable discovery.
 void fields(auto& p, auto emit) {
+    emit("qsee", p.qsee, 0, 1);
     emit("null_move", p.null_move, 0, 1);
     emit("null_min_depth", p.null_min_depth, 1, MAX_DEPTH);
     emit("null_reduction", p.null_reduction, 1, MAX_DEPTH);

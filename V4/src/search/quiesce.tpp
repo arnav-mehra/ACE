@@ -48,6 +48,12 @@ I16 Search::quiesce(
             continue;
         }
 
+        if (params.qsee && !in_check && !mate_search && SEE::prune<Color>(b, move)) {
+            ++counters.qsee_prunes;
+            b.undo_move<Color>(move);
+            continue;
+        }
+
         found_evasion = true;
         if (draw) {
             b.undo_move<Color>(move);

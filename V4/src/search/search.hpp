@@ -39,6 +39,7 @@ struct SearchLimits {
 struct SearchStats {
     std::array<U64, MAX_DEPTH + 1> node_depth_hist{};
     U64 quiesce_nodes = 0;
+    U64 qsee_prunes = 0;
     U64 negamax_nodes = 0;
     U64 pvs_researches = 0;
     U64 null_cutoffs = 0;

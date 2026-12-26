@@ -6,6 +6,7 @@
 // All configurable values are integers. Switches use 0 and 1, weights use
 // centipawns unless they only affect ordering. Piece order is P N B R Q K.
 struct Parameters {
+    int qsee = 1; // Prune losing captures in quiescence only.
     int null_move = 1;
     int null_min_depth = 3;
     int null_reduction = 3;

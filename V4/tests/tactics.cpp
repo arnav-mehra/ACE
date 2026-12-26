@@ -1,5 +1,6 @@
 #include "engine.hpp"
 #include "init.hpp"
+#include "search/see.hpp"
 
 #include <cstdlib>
 #include <iostream>
@@ -39,6 +40,54 @@ void forced_evasion(const char* fen, const char* description) {
     expect(shallow.score == deeper.score, description, shallow);
 }
 
+// Check the exchange on the resulting board, including recaptures that are
+// illegal because they expose the king. The search itself handles evasions.
+void exchange(const char* fen, const char* uci, int gain, bool prune) {
+    Engine engine;
+    if (!engine.set_position(fen)) {
+        std::cerr << "Invalid exchange test: " << fen << '\n';
+        std::exit(1);
+    }
+    auto moves = engine.moves();
+    for (Move move : moves.view()) {
+        if (move.to_string() != uci || !engine.play(uci)) continue;
+        Board board = engine.board();
+        const auto sq = move.get_to();
+        const int victim = SEE::value[int(board.get_board(sq)) % 6];
+        const bool black_moved = engine.white_to_move();
+        const int reply = black_moved ? SEE::recapture<White>(board, sq, board.get_occ(), victim)
+                                      : SEE::recapture<Black>(board, sq, board.get_occ(), victim);
+        const bool skipped = black_moved ? SEE::prune<Black>(board, move)
+                                        : SEE::prune<White>(board, move);
+        if (reply != gain || skipped != prune) {
+            ++failures;
+            std::cerr << fen << " after " << uci << " reply gain " << reply
+                      << ", pruned " << skipped << '\n';
+        }
+        return;
+    }
+    std::cerr << "No legal " << uci << " on " << fen << '\n';
+    std::exit(1);
+}
+
+void check_exchanges() {
+    // Queen takes a defended pawn, with both perspectives and a checking variant.
+    exchange("7k/8/2p5/3p4/8/8/8/3Q3K w - -", "d1d5", 900, true);
+    exchange("7k/3q4/8/8/3P4/2P5/8/7K b - -", "d7d4", 900, true);
+    exchange("6k1/8/2p5/3p4/8/8/8/3Q3K w - -", "d1d5", 900, false);
+    // The c6 pawn is pinned. A king may only take an undefended knight.
+    exchange("2k5/8/2p5/3p4/8/8/8/2RQ3K w - -", "d1d5", 0, false);
+    exchange("8/8/8/3pk3/5N2/8/8/7K w - -", "f4d5", 320, true);
+    exchange("8/8/8/3pk3/5N2/8/8/3R3K w - -", "f4d5", 0, false);
+    // Moving the first rook uncovers the second one on d8.
+    exchange("3r3k/3r4/8/3p4/8/8/6B1/3R3K w - -", "d1d5", 330, true);
+    exchange("7k/3r4/8/3p4/8/8/6B1/3R3K w - -", "d1d5", 0, false);
+    // Recapturing promotes. Initial promotions and en passant are exempt.
+    exchange("7k/8/8/8/8/7K/2pR4/3n4 w - -", "d2d1", 1300, true);
+    exchange("7r/k5P1/7q/8/8/8/8/K7 w - -", "g7h8q", 900, false);
+    exchange("7k/8/8/3pP3/8/8/8/K7 w - d6", "e5d6", 0, false);
+}
+
 void compare_pvs(const char* fen, U16 depth, bool use_tt, bool expect_research) {
     Board board;
     bool white;
@@ -61,6 +110,21 @@ void compare_pvs(const char* fen, U16 depth, bool use_tt, bool expect_research) 
 
 int main() {
     init();
+    check_exchanges();
+    for (bool enabled : {false, true}) {
+        Parameters params;
+        params.qsee = enabled;
+        Engine engine(params);
+        if (!engine.set_position("r4rk1/pppn1ppp/2q1p3/2P5/3P4/PPQ2N2/5PPP/R4RK1 w - -")) return 1;
+        SearchLimits limits;
+        limits.depth = 3;
+        auto result = engine.search(limits);
+        const auto prunes = engine.stats().qsee_prunes;
+        expect((prunes > 0) == enabled, "Respect the quiescence SEE switch", result);
+        limits.mate_search = true;
+        result = engine.search(limits);
+        expect(engine.stats().qsee_prunes == prunes, "Keep all captures in mate search", result);
+    }
     forced_evasion("k7/8/q4Q2/8/K7/8/8/1r6 w - - 0 1", "Qxa6+ forces Kb8");
     forced_evasion("4r2k/5Kb1/8/2R4q/8/8/8/8 w - - 0 1", "Rxh5+ forces Bh6");
 

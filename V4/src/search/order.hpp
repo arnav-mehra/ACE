@@ -68,8 +68,8 @@ namespace MoveOrdering {
     void generate(const Parameters& p, KillerTable& killers, Board& board, MoveList& moves,
                   Context& ctx, const Board::KingSafety& safety, Move priority = {}, U16 depth = 0) {
         board.gen_moves<Color, type>(moves, ctx, &safety);
-        for (int i = 0; i < moves.size(); ++i) {
-            moves[i].set_score(score(p, killers, board, moves[i], priority, depth));
+        for (Move& move : moves.view()) {
+            move.set_score(score(p, killers, board, move, priority, depth));
         }
         moves.sort();
     }

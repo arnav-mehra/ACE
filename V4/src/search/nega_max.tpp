@@ -100,9 +100,8 @@ MoveScore Search::nega_max(
     MoveScore best = { Move(), -SCORE_INF };
     I16 legal_move_count = 0;
 
-    for (int i = 0; i < ml.size(); i++) {
+    for (Move& move : ml.view()) {
         // do move
-        Move& move = ml[i];
         if (ply == 0 && root_moves &&
             std::find(root_moves->begin(), root_moves->end(), move.to_string()) == root_moves->end()) {
             continue;

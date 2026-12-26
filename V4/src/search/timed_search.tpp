@@ -28,8 +28,7 @@ MoveScore Search::run(
     if (root_moves) {
         MoveList candidates;
         b.gen_moves<Color, GenType::PSEUDOS>(candidates, ctx);
-        for (int i = 0; i < candidates.size(); ++i) {
-            auto move = candidates[i];
+        for (Move move : candidates.view()) {
             if (std::find(root_moves->begin(), root_moves->end(), move.to_string()) == root_moves->end()) continue;
             b.do_generated_move<Color>(move, ctx);
             const bool legal = !b.get_checks<Color>();

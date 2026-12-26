@@ -2,6 +2,7 @@
 
 #include "move.hpp"
 #include <array>
+#include <span>
 #include <utility>
 #include <vector>
 
@@ -42,6 +43,9 @@ public:
     Move& operator[](int i);
     void clear();
     int size() const { return cnt; }
+
+    // Finish generating moves before iterating. Adding or clearing invalidates the view.
+    std::span<Move> view() { return {data(), static_cast<std::size_t>(cnt)}; }
 
     void add(Move m);
     void add(Move m, Piece captured, bool reversible) {

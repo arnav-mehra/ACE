@@ -99,6 +99,12 @@ int main() {
     if (list.size() != 99 || list[94].get_raw() != 95 ||
         list[95].get_flag() != Flag::QUEEN_PROMO || list[96].get_flag() != Flag::ROOK_PROMO ||
         list[97].get_flag() != Flag::BISHOP_PROMO || list[98].get_flag() != Flag::KNIGHT_PROMO) return 1;
+    auto moves = list.view();
+    if (moves.size() != 99 || &moves.front() != &list[0] || &moves.back() != &list[98]) return 1;
+    list.clear();
+    if (!list.view().empty()) return 1;
+    list.add(Move(42));
+    if (list.view().size() != 1 || list.view().front().get_raw() != 42) return 1;
     list.clear();
 
     // Keep exercising the old 216-entry boundary and both castling paths.

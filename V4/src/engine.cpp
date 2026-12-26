@@ -33,8 +33,7 @@ MoveList Engine::moves() {
 bool Engine::play(std::string_view notation) {
     if (position.draw_history().status() == DrawHistory::Status::Automatic) return false;
     auto list = moves();
-    for (int i = 0; i < list.size(); ++i) {
-        Move& move = list[i];
+    for (Move& move : list.view()) {
         if (move.to_string() != notation) continue;
 
         auto next = white ? position.do_generated_move<White>(move, ctx)

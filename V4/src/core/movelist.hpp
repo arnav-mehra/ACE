@@ -12,6 +12,15 @@ class MoveList {
     std::vector<Move> expanded;
     int cnt = 0;
 
+    // Keep vector allocation and copying out of the common insertion path.
+    [[gnu::noinline]] void add_overflow(Move m) {
+        if (expanded.empty()) {
+            expanded.reserve(2 * local.size());
+            expanded.assign(local.begin(), local.end());
+        }
+        expanded.push_back(m);
+    }
+
     Move* data() { return expanded.empty() ? local.data() : expanded.data(); }
 
 public:
@@ -59,14 +68,10 @@ inline void MoveList::clear() {
 }
 
 inline void MoveList::add(Move m) {
-    if (cnt < int(local.size())) {
+    if (cnt < int(local.size())) [[likely]] {
         local[cnt] = m;
     } else {
-        if (expanded.empty()) {
-            expanded.reserve(2 * local.size());
-            expanded.assign(local.begin(), local.end());
-        }
-        expanded.push_back(m);
+        add_overflow(m);
     }
     ++cnt;
 }

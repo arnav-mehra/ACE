@@ -220,7 +220,7 @@ void CLI() {
         std::string s; std::cin >> s;
 
         if (s.compare("uci") == 0) {
-            std::cout << "id name " << "MyChess" << "\n";
+            std::cout << "id name " << "ACE - A Chess Engine V3" << "\n";
             std::cout << "id author " << "Arnav" << "\n";
             std::cout << "uciok\n";
             continue;

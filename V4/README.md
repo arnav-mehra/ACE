@@ -30,7 +30,7 @@ cmake --build build/release --parallel
 Release builds use full LTO on supported Clang toolchains and CMake's
 interprocedural optimization on other supported compilers. With full LTO,
 V4 sets LLVM's inlining threshold to 500 when both Clang and the linker
-support it. Configure with `-DMYCHESS_LTO=OFF` to disable both settings.
+support it. Configure with `-DACE_LTO=OFF` to disable both settings.
 
 Run `./build/release/bench` to search the original V3 benchmark positions. For a
 fixed-depth comparison, run `./build/release/bench 7`. It prints CSV rows for the

@@ -35,6 +35,9 @@ int main() {
         "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b - -",
         "4k3/8/8/8/8/8/8/R2QK3 b - -",
         "4k3/8/8/8/8/8/8/R2NK3 b - -",
+        // d5 and d1 share a packed byte. Change each half independently.
+        "4k3/8/8/3Q4/8/8/8/R2NK3 b - -",
+        "4k3/8/8/3Q4/8/8/8/R2BK3 b - -",
     }) {
         Board board;
         bool turn;

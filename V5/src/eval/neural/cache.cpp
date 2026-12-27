@@ -10,12 +10,16 @@ I16 Neural::Cache::evaluate(const Board& board, const Context& ctx, bool white) 
     const U16 tag = ((ctx.hash >> 54) << 5) | (U16(white) << 4) | ctx.rights;
     Pieces pieces;
     for (int i = 0; i < 64; ++i) pieces[i] = static_cast<U8>(board.get_board(i));
-    if (entry.tag == tag && entry.pieces == pieces)
+    // Two 4-bit pieces per byte. Keep an exact comparison on tag matches.
+    Packed packed;
+    for (int i = 0; i < 32; ++i)
+        packed[i] = pieces[i] | (pieces[i+32] << 4);
+    if (entry.tag == tag && entry.pieces == packed)
         return entry.score;
 
     const I16 score = predict != Neural::evaluate208 ? uncached(board, ctx, white)
                     : white ? incremental208<true>(board, ctx, pieces)
                             : incremental208<false>(board, ctx, pieces);
-    entry = {pieces, score, tag};
+    entry = {packed, score, tag};
     return score;
 }

@@ -17,8 +17,9 @@ namespace Neural {
     // all its inputs, so cached scores remain valid across searches.
     class Cache {
         using Pieces = std::array<U8, 64>;
-        struct Entry {
-            Pieces pieces;
+        using Packed = std::array<U8, 32>;
+        struct alignas(64) Entry {
+            Packed pieces;
             I16 score;
             U16 tag = 0xffff; // Valid tags use only the low 15 bits.
         };

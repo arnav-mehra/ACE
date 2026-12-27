@@ -15,11 +15,11 @@ and keep the binary and profile unchanged throughout the match.
 python bench/paired/test_suite.py
 cmake -S . -B build/release -DCMAKE_BUILD_TYPE=Release
 cmake --build build/release --target ace --parallel
-python bench/paired/run.py --out build/paired208 --workers 10
-python bench/paired/report.py build/paired208
+python bench/paired/run.py --out build/paired447 --workers 10
+python bench/paired/report.py build/paired447
 ```
 
-The default candidate is M4 E208. Use `--profile` and `--label` together to
+The default candidate is E447. Use `--profile` and `--label` together to
 test another profile in a fresh output directory. Both scripts accept
 `--positions` and `--modes` (one or more of `depth5`, `nodes50000`, `time25`).
 Each mode plays 2,000 games on the development suite. A worker runs a single

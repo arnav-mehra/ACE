@@ -34,7 +34,7 @@ full window at every depth.
 
 The [fixed ±125 cp profile](aspiration125.cfg) is an opt-in comparison.
 Run `build/release/ace --params tuning/aspiration125.cfg` to play it.
-Both profiles use the same evaluator and pruning settings.
+Use `tuning/208.cfg` as the baseline to reproduce the E208 comparison.
 
 At revision `b39715f`, we screened 40 settings on the
 [development positions](../bench/paired/positions.csv) and ranked them by
@@ -106,7 +106,7 @@ python3 tuning/tune.py --data tuning/sample.csv --depth 5 \
 
 Use a larger dataset for serious fitting. Depth 0 measures the selected static
 evaluator without searching. Use `--vary neural_eval=0` to compare PeSTO with
-the M4 E208 default. Weight fitting requires a PeSTO baseline. For each positive ridge penalty, the fitter uses bounded
+the E447 default. Weight fitting requires a PeSTO baseline. For each positive ridge penalty, the fitter uses bounded
 coordinate descent on training positions to minimize squared error plus a
 penalty on changes to the baseline weights. Larger penalties keep weights
 nearer their starting values. Material and reachable square weights are fit

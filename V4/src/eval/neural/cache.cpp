@@ -13,9 +13,9 @@ I16 Neural::Cache::evaluate(const Board& board, const Context& ctx, bool white) 
     if (entry.tag == tag && entry.pieces == pieces)
         return entry.score;
 
-    const I16 score = predict != Neural::evaluate208 ? uncached(board, ctx, white)
-                    : white ? incremental208<true>(board, ctx, pieces)
-                            : incremental208<false>(board, ctx, pieces);
+    const I16 score = predict == Neural::evaluate447 || predict == Neural::evaluate208
+        ? evaluate_mover(board, ctx, white, pieces)
+        : uncached(board, ctx, white);
     entry = {pieces, score, tag};
     return score;
 }

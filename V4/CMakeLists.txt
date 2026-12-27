@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(ACE VERSION 4.0 LANGUAGES CXX)
+project(ACE VERSION 4.1.0 LANGUAGES CXX)
 
 find_package(Threads REQUIRED)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -45,7 +45,7 @@ add_library(ace_engine
     src/eval/neural/cache.cpp
     src/eval/neural/run041.cpp
     src/eval/neural/run044.cpp
-    src/eval/neural/epoch208.cpp
+    src/eval/neural/mover.cpp
 )
 target_include_directories(ace_engine PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/generated)
 target_link_libraries(ace_engine PUBLIC position Threads::Threads)

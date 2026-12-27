@@ -7,6 +7,6 @@ includes V4’s training code and model history.
 
 Start with [V4](V4/README.md) to build the current AI-assisted C++20 engine,
 play through UCI, or run the [paired benchmark](V4/bench/paired/README.md).
-V4 embeds [M4 E208](V4/models/README.md) and includes a [PeSTO profile](V4/tuning/pesto.cfg).
+V4.1 embeds [E447](V4/models/README.md). The [V4.0 E208](V4/tuning/208.cfg) and [PeSTO](V4/tuning/pesto.cfg) profiles remain available.
 
 [V1](V1/), [V2](V2/), and [V3](V3/) contain the earlier engines.

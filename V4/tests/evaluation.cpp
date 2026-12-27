@@ -48,36 +48,38 @@ int main() {
         }
     }
 
-    // Force E208 misses so consecutive placements exercise the running sums.
-    // The first pair rounded a centipawn apart without the full-score fallback.
-    Neural::Cache e208(Neural::evaluate208);
-    auto compare = [&](const char* fen) {
-        Board board;
-        bool turn;
-        auto ctx = board.from_fen(fen, turn);
-        ctx.hash = 0;
-        const auto expected = Neural::evaluate208(board, ctx, turn);
-        if (e208.evaluate(board, ctx, turn) != expected ||
-            e208.evaluate(board, ctx, turn) != expected) {
-            std::cerr << "Incremental E208 score differs on " << fen << '\n';
-            std::exit(1);
+    for (auto predict : {Neural::evaluate447, Neural::evaluate208}) {
+        // Force cache misses so consecutive placements exercise the running sums.
+        // With E208 the first pair rounded a centipawn apart without the full-score fallback.
+        Neural::Cache cache(predict);
+        auto compare = [&](const char* fen) {
+            Board board;
+            bool turn;
+            auto ctx = board.from_fen(fen, turn);
+            ctx.hash = 0;
+            const auto expected = predict(board, ctx, turn);
+            if (cache.evaluate(board, ctx, turn) != expected ||
+                cache.evaluate(board, ctx, turn) != expected) {
+                std::cerr << "Incremental mover score differs on " << fen << '\n';
+                std::exit(1);
+            }
+        };
+        compare("3r2k1/p1Rrppb1/1p3npp/4Q3/4p3/BB5P/PP3PP1/4R1K1 b - -");
+        compare("3r2k1/p2rppb1/1p3npp/3BQ3/4p3/B6P/PP3PP1/2R1R1K1 b - -");
+        compare("startpos");
+        // Interleave perspectives across refreshes. Change rights alone, castle,
+        // promote, capture en passant, and replace a piece on an occupied square.
+        for (int i = 0; i < 12; ++i) {
+            compare("r3k2r/8/8/3pP3/8/8/8/R3K2R w KQkq d6");
+            compare("r3k2r/8/8/3pP3/8/8/8/R3K2R b KQkq -");
+            compare("r3k2r/8/8/3pP3/8/8/8/R3K2R w Qk -");
+            compare("r3k2r/8/3P4/8/8/8/8/R3K2R b KQkq -");
+            compare("r4rk1/8/3P4/8/8/8/8/R3K2R w KQ -");
+            compare("r3k2r/8/8/3pP3/8/8/8/R4RK1 b kq -");
+            compare("r4rk1/3P4/8/8/8/8/8/R3K2R w KQ -");
+            compare("r2N1rk1/8/8/8/8/8/8/R3K2R b KQ -");
+            compare("r2Q1rk1/8/8/8/8/8/8/R3K2R b KQ -");
         }
-    };
-    compare("3r2k1/p1Rrppb1/1p3npp/4Q3/4p3/BB5P/PP3PP1/4R1K1 b - -");
-    compare("3r2k1/p2rppb1/1p3npp/3BQ3/4p3/B6P/PP3PP1/2R1R1K1 b - -");
-    compare("startpos");
-    // Interleave perspectives across refreshes. Change rights alone, castle,
-    // promote, capture en passant, and replace a piece on an occupied square.
-    for (int i = 0; i < 12; ++i) {
-        compare("r3k2r/8/8/3pP3/8/8/8/R3K2R w KQkq d6");
-        compare("r3k2r/8/8/3pP3/8/8/8/R3K2R b KQkq -");
-        compare("r3k2r/8/8/3pP3/8/8/8/R3K2R w Qk -");
-        compare("r3k2r/8/3P4/8/8/8/8/R3K2R b KQkq -");
-        compare("r4rk1/8/3P4/8/8/8/8/R3K2R w KQ -");
-        compare("r3k2r/8/8/3pP3/8/8/8/R4RK1 b kq -");
-        compare("r4rk1/3P4/8/8/8/8/8/R3K2R w KQ -");
-        compare("r2N1rk1/8/8/8/8/8/8/R3K2R b KQ -");
-        compare("r2Q1rk1/8/8/8/8/8/8/R3K2R b KQ -");
     }
 
     // With no pieces besides pawns and kings, use only the endgame tables.

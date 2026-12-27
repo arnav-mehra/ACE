@@ -17,7 +17,7 @@ void check(bool ok, const char* message) {
 }
 
 int main() {
-    for (auto text : {"typo=1", "null_move=2", "neural_eval=4", "killers=0\nkillers=1", "tt_bits=-1",
+    for (auto text : {"typo=1", "null_move=2", "neural_eval=5", "killers=0\nkillers=1", "tt_bits=-1",
                       "lmr_extra_depth=2", "lmr_extra_move=3", "lmr_extra_move=257",
                       "lmr=2", "lmr_reduction=0", "lmr_first_move=1",
                       "pvs=1x", "history_power", "mg_pawn_a1=2", "null_reduction=4",
@@ -32,8 +32,8 @@ int main() {
                   "killers=0\nkiller_slots=4\naspiration=0\neg_pawn=104\neg_pawn_a2=23\n"
                   "moves_to_go=10\nincrement_percent=50\n");
     Engine tuned(p), baseline, pesto(read("neural_eval=0"));
-    check(baseline.parameters().neural_eval == 3 && baseline.evaluate() == 8,
-          "V4 must default to M4 E208");
+    check(baseline.parameters().neural_eval == 4 && baseline.evaluate() == 14,
+          "V4.1 must default to depth-6 E447");
     check(!baseline.parameters().root_node_order && read("root_node_order=1").root_node_order,
           "Root node ordering must be opt-in");
     const auto& defaults = baseline.parameters();

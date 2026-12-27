@@ -1,9 +1,13 @@
-# ACE - A Chess Engine · V4 (AI-assisted)
+# ACE - A Chess Engine · V4.1 (AI-assisted)
 
 V4 builds on Arnav Mehra’s original V3 chess engine. Arnav is developing
 this version with AI assistance from OpenAI Codex, including code changes,
 tests, and documentation. The original V1, V2, and V3 sources remain in
 their own directories.
+
+V4.1 keeps V4.0’s search and 772 → 64 → 4 → 1 FP32 architecture. It uses
+E447 weights trained on positions scored by ACE’s own depth-6 search with
+E208. The [rating results](#playing-strength) describe the native release.
 
 ## Project layout
 
@@ -58,7 +62,7 @@ quit
 
 Run `build/release/ace --list-params` for the current default values and inclusive
 bounds as CSV. Start the UCI engine with `build/release/ace --params profile.cfg`.
-Without a profile V4 uses M4 E208 and enables null-move pruning.
+Without a profile V4.1 uses E447 and enables null-move pruning.
 Each line overrides one integer. Blank lines and # comments are allowed.
 Unknown names, duplicates, invalid numbers and unsafe combinations fail at startup.
 
@@ -110,13 +114,14 @@ C++ callers can construct `Engine` with a `Parameters` value or the result of
 
 ## Neural evaluator
 
-V4 plays with **M4 E208** by default. Run `build/release/ace --params tuning/pesto.cfg`
+V4.1 plays with **E447** by default. Run `build/release/ace --params tuning/pesto.cfg`
 to use PeSTO. The profile controls static probes, quiescence and the null-move
 evaluation guard together. Material, square and phase settings apply only to PeSTO.
 
 | Evaluator | Profile | `neural_eval` |
 | --- | --- | ---: |
-| M4 E208 (default) | [208.cfg](tuning/208.cfg) | 3 |
+| E447 (default) | [447.cfg](tuning/447.cfg) | 4 |
+| M4 E208 (V4.0) | [208.cfg](tuning/208.cfg) | 3 |
 | PeSTO | [pesto.cfg](tuning/pesto.cfg) | 0 |
 | Run 041 | [neural.cfg](tuning/neural.cfg) | 1 |
 | Run 044 | [044.cfg](tuning/044.cfg) | 2 |
@@ -130,7 +135,12 @@ Use `--params tuning/208.cfg` or `neural_eval=3` for
 [epoch 208](models/epoch208.f32) of run 047's depth-4 continuation.
 Select the endpoint `model_history/053-depth4-208/epoch-208.npz`.
 That directory's `best.npz` is a different checkpoint (epoch 205).
-The 772 inputs describe 12 piece planes and four castling rights
+
+The default [epoch 447](models/epoch447.f32) continues training from E208.
+ACE searched both positions in each of 3,466,760 training pairs to depth 6.
+Epoch 447 had the lowest validation loss in the 464-epoch run.
+
+Both checkpoints use the same input encoding. The 772 inputs describe 12 piece planes and four castling rights
 from the mover's perspective. For Black, V4 reflects the ranks and
 swaps colors and rights. It returns the final score from White's
 perspective. The hidden layers have 64 and 4 units.
@@ -144,8 +154,8 @@ material variants. Run 041 uses
 output. The engine rounds the full score to the nearest White centipawn.
 The build verifies that every possible output stays below the mate range.
 Inference uses only C++. Runs 041 and 044 use precomputed signed piece rows.
-Epoch 208 uses separate rows for each color.
-On ARM64, NEON vectorizes run 041's output layer and the other two
+E208 and E447 use separate rows for each color.
+On ARM64, NEON vectorizes run 041's output layer and the other three
 networks' squared clipped activations and four second-layer dot products.
 If vector reduction could affect centipawn rounding, the engine repeats
 the sums in the original order.
@@ -153,6 +163,25 @@ Neural search caches 8,192 evaluations per engine and checks the full set
 of inputs on every hit. PeSTO search leaves that cache unallocated.
 
 See [model exports](models/README.md) for checkpoint paths, layout and export commands.
+
+## Playing strength
+
+The local estimate is **2,509 Elo** (paired 95% interval 2,492–2,525).
+The V4.1 native release executable matched the previously rated E447
+binary byte for byte (SHA-256 `9c5051a78f0c1291017c861274e67de1a6a2a1cda7bbb5b6065b51fb044d38c1`).
+That run used the original V4 source copied for development with E447 enabled.
+
+A 500-game screen selected the two closest opponents. The estimate uses
+only the 1,000 confirmation games, with both colors from 250 positions per
+opponent. The target was 100 ms per move on an Apple M5 Pro, with one search
+thread and no opening book. The fit uses fixed CCRL Blitz anchors. The
+interval reflects sampling of positions with those opponents. Browser
+performance varies by device. Human ratings use a different scale.
+
+| Opponent | Anchor | ACE wins | Draws | ACE losses |
+| --- | ---: | ---: | ---: | ---: |
+| Blunder 7.1.0 | 2,387 | 218 | 158 | 124 |
+| Weiss 0.8 | 2,607 | 157 | 122 | 221 |
 
 ## Automated tuning
 

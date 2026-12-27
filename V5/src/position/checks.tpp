@@ -22,58 +22,42 @@ U64 Board::castling_checks() {
 }
 
 template<class Color>
-U64 Board::get_checks() {
-    U64 occ = this->get_occ();
-
-    Square sq = lsb(this->get_bitboard(Color::KING));
-
-    U64 pawn_risks   = Color::PAWN_ATTACKS[sq];
-    U64 knight_risks = MAPPED_MOVES::KNIGHT_MOVES[sq];
-    U64 rook_risks   = KMAGICS::get_r_attacks(sq, occ);
-    U64 bishop_risks = KMAGICS::get_b_attacks(sq, occ);
-    U64 queen_risks  = rook_risks | bishop_risks;
-    U64 king_risks   = MAPPED_MOVES::get_k_attacks(sq);
-
-    U64 pawn_attackers   = pawn_risks   & this->bitboards[Color::OPP_PAWN];
-    U64 knight_attackers = knight_risks & this->bitboards[Color::OPP_KNIGHT];
-    U64 bishop_attackers = bishop_risks & this->bitboards[Color::OPP_BISHOP];
-    U64 rook_attackers   = rook_risks   & this->bitboards[Color::OPP_ROOK];
-    U64 queen_attackers  = queen_risks  & this->bitboards[Color::OPP_QUEEN];
-    U64 king_attackers   = king_risks   & this->bitboards[Color::OPP_KING];
-
-    return bishop_attackers | rook_attackers | queen_attackers
-         | knight_attackers | pawn_attackers | king_attackers;
+U64 Board::non_slider_checks(Square king) {
+    return (Color::PAWN_ATTACKS[king] & get_bitboard(Color::OPP_PAWN))
+         | (MAPPED_MOVES::get_n_attacks(king) & get_bitboard(Color::OPP_KNIGHT))
+         | (MAPPED_MOVES::get_k_attacks(king) & get_bitboard(Color::OPP_KING));
 }
 
 template<class Color>
-U64 Board::get_pins() {
-    Square sq = lsb(this->get_bitboard(Color::KING));
-    U64 (&BITS_BETWEEN_KING)[64] = MAPPED_MOVES::BITS_BETWEEN[sq];
+U64 Board::slider_attackers(Square king, U64 occupied) {
+    const U64 queens = get_bitboard(Color::OPP_QUEEN);
+    return (KMAGICS::get_r_attacks(king, occupied) & (get_bitboard(Color::OPP_ROOK) | queens))
+         | (KMAGICS::get_b_attacks(king, occupied) & (get_bitboard(Color::OPP_BISHOP) | queens));
+}
 
-    U64 opp = get_bitboard(Color::OPP_ALL);
-    U64 rook_risks = KMAGICS::get_r_attacks(sq, opp)
-                   & (get_bitboard(Color::OPP_ROOK) | get_bitboard(Color::OPP_QUEEN));
-    U64 bishop_risks = KMAGICS::get_b_attacks(sq, opp)
-                     & (get_bitboard(Color::OPP_BISHOP) | get_bitboard(Color::OPP_QUEEN));
-    U64 all_risks = rook_risks | bishop_risks;
-
-    U64 pins = 0ULL;
-    while (all_risks) {
-        Square sq2 = pop_lsb(all_risks);
-        U64 potential_pins = BITS_BETWEEN_KING[sq2] & get_bitboard(Color::ALL);
-        if (pop_count(potential_pins) == 1) {
-            pins |= potential_pins;
-        }
-    }
-    return pins;
+template<class Color>
+U64 Board::get_checks() {
+    const Square king = lsb(get_bitboard(Color::KING));
+    return non_slider_checks<Color>(king) | slider_attackers<Color>(king, get_occ());
 }
 
 template<class Color>
 Board::KingSafety Board::king_safety() {
-    // Outside check, a regular move can only expose our king by moving
-    // the king itself or uncovering a sliding attack along an absolute pin.
-    if (const U64 checkers = get_checks<Color>()) return {checkers, ~0ULL};
-    return {0, get_bitboard(Color::KING) | get_pins<Color>()};
+    const U64 king = get_bitboard(Color::KING);
+    const Square sq = lsb(king);
+    U64 checkers = non_slider_checks<Color>(sq);
+    U64 pins = 0;
+
+    // Look through friendly pieces to the first enemy on each ray.
+    // No intervening piece means check, exactly one means an absolute pin.
+    U64 sliders = slider_attackers<Color>(sq, get_bitboard(Color::OPP_ALL));
+    while (sliders) {
+        const Square from = pop_lsb(sliders);
+        const U64 blockers = MAPPED_MOVES::BITS_BETWEEN[sq][from] & get_bitboard(Color::ALL);
+        if (!blockers) checkers |= 1ULL << from;
+        else if (std::has_single_bit(blockers)) pins |= blockers;
+    }
+    return {checkers, checkers ? ~0ULL : king | pins};
 }
 
 template<class Color>

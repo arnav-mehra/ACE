@@ -162,7 +162,8 @@ private:
 
     template<class Color> U64 get_opp_attacks();
     template<class Color> U64 get_check_blocks(U64 checks);
-    template<class Color> U64 get_pins();
+    template<class Color> U64 non_slider_checks(Square king);
+    template<class Color> U64 slider_attackers(Square king, U64 occupied);
 };
 
 #include "checks.tpp"

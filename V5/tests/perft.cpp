@@ -43,6 +43,34 @@ int main() {
         if (initial_safety.needs_check(initial_moves[i])) return 1;
     }
 
+    // Check both masks directly. Even a missed pin can leave a shallow
+    // perft total unchanged when the pinned piece has no moves.
+    auto bit = [](const char* sq) { return 1ULL << string_to_square_num(sq[0], sq[1]); };
+    struct SafetyCase {
+        const char* fen;
+        U64 checkers;
+        U64 sensitive;
+    };
+    for (const auto& test : {
+        // A single blocker on each of two rays, then two on the same ray.
+        SafetyCase{"4k3/3pn3/8/1B6/8/8/8/K3Q3 b - -", 0, bit("e8") | bit("d7") | bit("e7")},
+        SafetyCase{"k3r3/8/8/8/8/4P3/4N3/4K3 w - -", 0, bit("e1")},
+        // An enemy pawn stops the ray. Only the nearest slider can check.
+        SafetyCase{"k3r3/8/8/4p3/8/8/4N3/4K3 w - -", 0, bit("e1")},
+        SafetyCase{"k3q3/8/8/8/4r3/8/8/4K3 w - -", bit("e4"), ~0ULL},
+        // Keep every checker so double check allows only king moves.
+        SafetyCase{"k3r3/8/8/8/1b6/8/8/4K3 w - -", bit("e8") | bit("b4"), ~0ULL},
+        SafetyCase{"k3r3/8/8/8/8/8/2n5/4K3 w - -", bit("e8") | bit("c2"), ~0ULL},
+    }) {
+        Board board;
+        board.from_fen(test.fen, white);
+        const auto safety = white ? board.king_safety<White>() : board.king_safety<Black>();
+        if (safety.checkers != test.checkers || safety.sensitive != test.sensitive) {
+            std::cerr << "Incorrect king safety masks on " << test.fen << '\n';
+            return 1;
+        }
+    }
+
     // Check the fast path against the full legality test, including a pin,
     // an evasion, castling, en passant and promotion.
     for (const char* fen : {

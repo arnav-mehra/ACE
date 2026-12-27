@@ -40,15 +40,21 @@ I16 Search::quiesce(
     for (auto remaining = ml.view(); !remaining.empty(); remaining = remaining.subspan(1)) {
         MoveOrdering::pick_next(remaining);
         Move& move = remaining.front();
+        const bool verify = safety.needs_check(move);
+        const bool use_see = params.qsee && !in_check && !mate_search;
+        if (use_see && !verify && SEE::prune_before<Color>(b, move)) {
+            ++counters.qsee_prunes;
+            continue;
+        }
         Context new_ctx = b.do_generated_move<Color>(move, ctx);
 
         // filter out illegal moves
-        if (safety.needs_check(move) && b.get_checks<Color>()) {
+        if (verify && b.get_checks<Color>()) {
             b.undo_move<Color>(move);
             continue;
         }
 
-        if (params.qsee && !in_check && !mate_search && SEE::prune<Color>(b, move)) {
+        if (use_see && verify && SEE::prune<Color>(b, move)) {
             ++counters.qsee_prunes;
             b.undo_move<Color>(move);
             continue;

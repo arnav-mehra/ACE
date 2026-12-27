@@ -65,6 +65,25 @@ bool loses_material(Board& board, Move move, Piece attacker, U64 after) {
            recapture_at_least<Other<Mover>>(board, move.get_to(), after, moved, captured + 1);
 }
 
+// Ordinary captures leave the target occupied. Look for direct and
+// discovered checks after vacating the source and moving to the target.
+template<class Mover>
+bool prune_before(Board& board, Move move) {
+    const auto pc = board.get_board(move.get_from());
+    const U64 after = board.get_occ() & ~move.get_from_bit();
+    if (!loses_material<Mover>(board, move, pc, after)) return false;
+
+    const Square king = lsb(board.get_bitboard(Mover::OPP_KING));
+    const U64 to = move.get_to_bit();
+    const U64 queens = board.get_bitboard(Mover::QUEEN) | (pc == Piece(Mover::QUEEN) ? to : 0);
+    const U64 rooks = board.get_bitboard(Mover::ROOK) | (pc == Piece(Mover::ROOK) ? to : 0);
+    const U64 bishops = board.get_bitboard(Mover::BISHOP) | (pc == Piece(Mover::BISHOP) ? to : 0);
+    // Only a knight or slider can lose material on a regular capture.
+    return !(after & ((KMAGICS::get_r_attacks(king, after) & (rooks | queens))
+                    | (KMAGICS::get_b_attacks(king, after) & (bishops | queens))))
+        && !(pc == Piece(Mover::KNIGHT) && (MAPPED_MOVES::get_n_attacks(king) & to));
+}
+
 // Called after making a legal tactical move outside check. A check can force
 // play away from the target, so keep it even if the local exchange loses.
 template<class Mover>

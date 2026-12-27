@@ -54,7 +54,11 @@ void exchange(const char* fen, const char* uci, int gain, bool prune) {
     }
     auto moves = engine.moves();
     for (Move move : moves.view()) {
-        if (move.to_string() != uci || !engine.play(uci)) continue;
+        if (move.to_string() != uci) continue;
+        Board before = engine.board();
+        const bool early = engine.white_to_move() ? SEE::prune_before<White>(before, move)
+                                                   : SEE::prune_before<Black>(before, move);
+        if (!engine.play(uci)) continue;
         Board board = engine.board();
         const auto sq = move.get_to();
         const int victim = SEE::value[int(board.get_board(sq)) % 6];
@@ -66,10 +70,10 @@ void exchange(const char* fen, const char* uci, int gain, bool prune) {
         };
         const bool skipped = black_moved ? SEE::prune<Black>(board, move)
                                         : SEE::prune<White>(board, move);
-        if (!gains(gain) || gains(gain + 1) || skipped != prune) {
+        if (!gains(gain) || gains(gain + 1) || skipped != prune || early != prune) {
             ++failures;
             std::cerr << fen << " after " << uci << " expected reply gain " << gain
-                      << ", pruned " << skipped << '\n';
+                      << ", pruned before " << early << ", after " << skipped << '\n';
         }
         return;
     }
@@ -82,6 +86,9 @@ void check_exchanges() {
     exchange("7k/8/2p5/3p4/8/8/8/3Q3K w - -", "d1d5", 900, true);
     exchange("7k/3q4/8/8/3P4/2P5/8/7K b - -", "d7d4", 900, true);
     exchange("6k1/8/2p5/3p4/8/8/8/3Q3K w - -", "d1d5", 900, false);
+    // Keep a losing knight capture that checks directly or uncovers a rook.
+    exchange("8/8/2p2k2/3p4/5N2/8/8/7K w - -", "f4d5", 320, false);
+    exchange("8/8/4k3/3p4/8/4N3/8/4R2K w - -", "e3d5", 320, false);
     // The c6 pawn is pinned. A king may only take an undefended knight.
     exchange("2k5/8/2p5/3p4/8/8/8/2RQ3K w - -", "d1d5", 0, false);
     exchange("8/8/8/3pk3/5N2/8/8/7K w - -", "f4d5", 320, true);

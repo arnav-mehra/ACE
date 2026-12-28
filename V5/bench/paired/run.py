@@ -13,11 +13,11 @@ from pathlib import Path
 import chess.engine
 
 HERE = Path(__file__).resolve().parent
-V4 = HERE.parents[1]
-sys.path.insert(0, str(V4 / "tuning"))
+V5 = HERE.parents[1]
+sys.path.insert(0, str(V5 / "tuning"))
 from match import play
 
-PESTO = V4 / "tuning/pesto.cfg"
+PESTO = V5 / "tuning/pesto.cfg"
 LIMITS = {
     "depth5": chess.engine.Limit(depth=5),
     "nodes50000": chess.engine.Limit(nodes=50_000),
@@ -26,7 +26,7 @@ LIMITS = {
 
 
 def valid_nodes(nodes, limit, depth, mate):
-    # Forced lines can exhaust V4's depth limit before the node budget.
+    # Forced lines can exhaust V5's depth limit before the node budget.
     return (
         nodes is not None
         and 0 < nodes <= limit
@@ -76,7 +76,7 @@ def pair(engine, profile, folder, mode, index, row, label):
                 player.moves = moves
             game, winner = play(engines, row["fen"], white, LIMITS[mode], number)
             game.headers.update(
-                Event=f"V4 {mode}",
+                Event=f"V5 {mode}",
                 Category=row["category"],
                 PositionIndex=str(index + 1),
                 White=names[white],
@@ -100,11 +100,11 @@ def pair(engine, profile, folder, mode, index, row, label):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--engine", type=Path, default=V4 / "build/release/ace")
-    parser.add_argument("--profile", type=Path, default=V4 / "tuning/208.cfg")
+    parser.add_argument("--engine", type=Path, default=V5 / "build/release/ace")
+    parser.add_argument("--profile", type=Path, default=V5 / "tuning/q16.cfg")
     parser.add_argument("--positions", type=Path, default=HERE / "positions.csv")
     parser.add_argument("--workers", type=int, default=8)
-    parser.add_argument("--label", default="epoch208")
+    parser.add_argument("--label", default="epoch447-q16")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--modes", choices=LIMITS, nargs="+", default=list(LIMITS))
     args = parser.parse_args()

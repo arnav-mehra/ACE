@@ -11,6 +11,10 @@ namespace Neural {
 
     I16 evaluate044(const Board& board, const Context& ctx, bool white);
 
+    I16 evaluate_q16(const Board& board, const Context& ctx, bool white);
+
+    I16 evaluate447(const Board& board, const Context& ctx, bool white);
+
     I16 evaluate208(const Board& board, const Context& ctx, bool white);
 
     // A searcher uses one network. Pieces, turn and castling rights determine
@@ -25,7 +29,7 @@ namespace Neural {
         };
         std::vector<Entry> entries;
 
-        // E208 flips the board for Black. Keep the most recent piece sum
+        // The mover-relative network flips the board for Black. Keep the most recent piece sum
         // for each perspective local to this searcher, independent of undo.
         struct Accumulator {
             std::array<float, 64> sum{};
@@ -33,8 +37,20 @@ namespace Neural {
             unsigned remaining = 0;
         };
         Accumulator mover[2];
+
+        struct IntegerAccumulator {
+            std::array<I16, 64> sum{};
+            Pieces pieces{};
+            U64 occupied = 0;
+            bool initialized = false;
+        };
+        IntegerAccumulator q16[2];
         template<bool white>
-        I16 incremental208(const Board&, const Context&, const Pieces&);
+        I16 incremental_q16(const Board&, const Context&, const Pieces&);
+
+        template<bool white, const auto& weights>
+        I16 incremental(const Board&, const Context&, const Pieces&);
+        I16 evaluate_mover(const Board&, const Context&, bool white, const Pieces&);
 
         using Evaluator = decltype(&Neural::evaluate);
         Evaluator predict;

@@ -1,6 +1,6 @@
-# V4 tuning
+# V5 tuning
 
-Run the commands below from V4. Use a release build for measurements. Python
+Run the commands below from V5. Use a release build for measurements. Python
 3.9+ and the standard library are sufficient for grid searches. PeSTO fitting
 and games also need the Python `chess` package (`python3 -m pip install chess`).
 
@@ -14,17 +14,17 @@ build/release/ace --params build/sweep/selected.cfg
 ```
 
 The last command starts the UCI engine with the selected settings. Omit
-`--params` to play with stock V4. Supply `--probe path/to/tune_probe`
+`--params` to play with stock V5. Supply `--probe path/to/tune_probe`
 to use a different build directory. Use a fresh output path for every run.
 
-V4 already searches increasing depths and tries the last best move first
+V5 already searches increasing depths and tries the last best move first
 (`previous_best=1`). Add `root_node_order=1` to a profile to try the other
 root moves in descending order of nodes searched at the last completed
 depth. Ties retain the usual move order. Counts include re-searches and
 reset on each new search. This experiment is off by default. To measure
 it on the same positions, use `--vary root_node_order=0,1 --objective nodes`.
 
-## Aspiration windows with M4 E208
+## Aspiration windows
 
 Keep the default shrinking window. Depth 1 uses a full search window. Depth 2
 uses ±300 cp around the previous score, then the half-width is 300 divided
@@ -36,7 +36,7 @@ The [fixed ±125 cp profile](aspiration125.cfg) is an opt-in comparison.
 Run `build/release/ace --params tuning/aspiration125.cfg` to play it.
 Both profiles use the same evaluator and pruning settings.
 
-At revision `b39715f`, we screened 40 settings on the
+At revision `b39715f`, we used M4 E208 to screen 40 settings on the
 [development positions](../bench/paired/positions.csv) and ranked them by
 mean percentage change in nodes at fixed depths. The best candidate, ±125 cp,
 saved 1.49% on the screening sample. On 200 separate positions the wider
@@ -66,7 +66,7 @@ same completed depth there. The match did not establish a strength gain.
    checking a saved profile. Positions with the same first four FEN fields
    are rejected as duplicates. Use separate games or opening families when
    preparing data to avoid closely related positions across splits.
-2. The baseline is V4's compiled defaults or `--base profile.cfg`. Each
+2. The baseline is V5's compiled defaults or `--base profile.cfg`. Each
    repeated `--vary` argument adds an axis to a Cartesian product with a
    maximum of 4,096 combinations. All combinations must be valid. For
    example, use `--vary null_min_depth=4 --vary null_reduction=2,3,4`.
@@ -106,7 +106,7 @@ python3 tuning/tune.py --data tuning/sample.csv --depth 5 \
 
 Use a larger dataset for serious fitting. Depth 0 measures the selected static
 evaluator without searching. Use `--vary neural_eval=0` to compare PeSTO with
-the M4 E208 default. Weight fitting requires a PeSTO baseline. For each positive ridge penalty, the fitter uses bounded
+the Q16 E447 default. Weight fitting requires a PeSTO baseline. For each positive ridge penalty, the fitter uses bounded
 coordinate descent on training positions to minimize squared error plus a
 penalty on changes to the baseline weights. Larger penalties keep weights
 nearer their starting values. Material and reachable square weights are fit

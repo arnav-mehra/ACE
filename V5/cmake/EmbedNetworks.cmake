@@ -13,3 +13,16 @@ endfunction()
 embed_network(huber100 1a18f6256617e7f8963d17684064ee318aac159e4785b54f62ad3cf5e9a55b21)
 embed_network(run044 6c4da44e0c5933cee4b5dbb382acc12b549643284ce7ae3f356e0434ed12f77f)
 embed_network(epoch208 f3506ca6f86b1d03a1f2a321d8a24e18d0039718b2b6792a4e1f1154d922e149)
+embed_network(epoch447 8293254561f3adc4ece497d2173fd07b27b2fa58ec64f1fd010c3088db7a2c7d)
+
+# The quantized model contains several integer widths. Decode the little-endian
+# fields at compile time so native builds need no converter or runtime files.
+set(q16_model "${CMAKE_CURRENT_SOURCE_DIR}/models/epoch447.aceq")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${q16_model}")
+file(SHA256 "${q16_model}" q16_hash)
+if(NOT q16_hash STREQUAL "552ae84d9cf682e08bec3f8e09f98aa5ea36dc56ab3a412f785f7ba1c55d9dea")
+    message(FATAL_ERROR "Unexpected Q16 E447 checkpoint")
+endif()
+file(READ "${q16_model}" q16_bytes HEX)
+string(REGEX REPLACE "(..)" "0x\\1,\n" q16_bytes "${q16_bytes}")
+file(CONFIGURE OUTPUT generated/q16.inc CONTENT "${q16_bytes}")

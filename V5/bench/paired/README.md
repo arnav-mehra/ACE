@@ -1,12 +1,12 @@
-# Paired V4 benchmark
+# Paired V5 benchmark
 
-Use the same starts and both colors to compare an evaluator with V4 PeSTO
+Use the same starts and both colors to compare an evaluator with V5 PeSTO
 selected explicitly via `tuning/pesto.cfg`. [positions.csv](positions.csv) contains 1,000 positions for development.
 Reserve [confirmation.csv](confirmation.csv) for a later comparison after
 choosing a candidate and a search budget. It contains 250 additional starts.
 Keep both files out of future training sets.
 
-## Run from V4
+## Run from V5
 
 Use Python 3.10+ with python-chess and NumPy installed. Build the engine once
 and keep the binary and profile unchanged throughout the match.
@@ -15,11 +15,11 @@ and keep the binary and profile unchanged throughout the match.
 python bench/paired/test_suite.py
 cmake -S . -B build/release -DCMAKE_BUILD_TYPE=Release
 cmake --build build/release --target ace --parallel
-python bench/paired/run.py --out build/paired208 --workers 10
-python bench/paired/report.py build/paired208
+python bench/paired/run.py --out build/paired447-q16 --workers 10
+python bench/paired/report.py build/paired447-q16
 ```
 
-The default candidate is M4 E208. Use `--profile` and `--label` together to
+The default candidate is Q16 E447. Use `--profile` and `--label` together to
 test another profile in a fresh output directory. Both scripts accept
 `--positions` and `--modes` (one or more of `depth5`, `nodes50000`, `time25`).
 Each mode plays 2,000 games on the development suite. A worker runs a single
@@ -29,7 +29,7 @@ The manifest checks the engine binary, profile, CSV, worker count and label.
 
 Each pair starts fresh UCI processes. PeSTO plays White in the first game,
 then Black. Games start directly at the FEN with the given halfmove clock,
-no earlier repetition history and no book. V4 clears its search tables when
+no earlier repetition history and no book. V5 clears its search tables when
 setting a position. The referee uses [the tuning match rules](../../tuning/match.py),
 including draws on actual threefold repetition or 100 halfmoves without a
 pawn move or capture. No evaluation cutoffs or move caps decide games.
@@ -57,7 +57,7 @@ The source is the [February 2015 Lichess rated standard archive](https://databas
 ([CC0](https://database.lichess.org/)). Only game moves were used. The CSV
 preserves the UCI move prefix, ply count, FEN, category, game identifier
 (unsigned big-endian BLAKE2b with an 8-byte digest of the normalized SAN
-mainline), and V4 PeSTO depth-3 score in centipawns from White's perspective.
+mainline), and V5 PeSTO depth-3 score in centipawns from White's perspective.
 That score screens starts for rough balance. It is an imperfect filter that
 can favor positions PeSTO understands. It never adjudicates games.
 

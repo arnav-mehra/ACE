@@ -68,7 +68,7 @@ def replay(record, row, number, label, mode, stats, endings):
         (tags["White"], tags["Black"]) == (white, black)
         and int(tags["Round"]) == record["number"] == number
         and int(tags["PositionIndex"]) == (number + 1) // 2
-        and tags["Event"] == f"V4 {mode}"
+        and tags["Event"] == f"V5 {mode}"
         and tags["Category"] == row["category"]
         and tags["FEN"] == row["fen"],
         error,

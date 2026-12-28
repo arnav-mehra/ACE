@@ -1,8 +1,8 @@
-# ACE - A Chess Engine · V4 (AI-assisted)
+# ACE - A Chess Engine · V5 (AI-assisted)
 
-V4 builds on Arnav Mehra’s original V3 chess engine. Arnav is developing
+V5 builds on [ACE V4](../V4/README.md). Arnav is developing
 this version with AI assistance from OpenAI Codex, including code changes,
-tests, and documentation. The original V1, V2, and V3 sources remain in
+tests, and documentation. The original V1 through V4 sources remain in
 their own directories.
 
 ## Project layout
@@ -11,7 +11,7 @@ their own directories.
 | --- | --- |
 | [src/](src/) | C++ engine, board representation, move generation, search and UCI |
 | [src/eval/](src/eval/) | PeSTO, neural interface and [inference code](src/eval/neural/) |
-| [models/](models/) | Verified FP32 exports embedded at build time |
+| [models/](models/) | Verified FP32 and Q16 exports embedded at build time |
 | [cmake/](cmake/) | Build helpers for model verification and embedding |
 | [tuning/](tuning/) | Engine profiles and parameter sweeps |
 | [bench/](bench/) | Search probes, [paired matches](bench/paired/) and historical results |
@@ -20,7 +20,7 @@ their own directories.
 
 ## Build
 
-Run these commands from V4 with CMake 3.20 or newer and a C++20 compiler.
+Run these commands from V5 with CMake 3.20 or newer and a C++20 compiler.
 
 ```sh
 cmake -S . -B build/release -DCMAKE_BUILD_TYPE=Release
@@ -29,7 +29,7 @@ cmake --build build/release --parallel
 
 Release builds use full LTO on supported Clang toolchains and CMake's
 interprocedural optimization on other supported compilers. With full LTO,
-V4 sets LLVM's inlining threshold to 500 when both Clang and the linker
+V5 sets LLVM's inlining threshold to 500 when both Clang and the linker
 support it. Configure with `-DACE_LTO=OFF` to disable both settings.
 
 Run `./build/release/bench` to search the original V3 benchmark positions. For a
@@ -58,7 +58,7 @@ quit
 
 Run `build/release/ace --list-params` for the current default values and inclusive
 bounds as CSV. Start the UCI engine with `build/release/ace --params profile.cfg`.
-Without a profile V4 uses M4 E208 and enables null-move pruning.
+Without a profile V5 uses Q16 E447 and enables null-move pruning.
 Each line overrides one integer. Blank lines and # comments are allowed.
 Unknown names, duplicates, invalid numbers and unsafe combinations fail at startup.
 
@@ -110,13 +110,15 @@ C++ callers can construct `Engine` with a `Parameters` value or the result of
 
 ## Neural evaluator
 
-V4 plays with **M4 E208** by default. Run `build/release/ace --params tuning/pesto.cfg`
+V5 plays with **Q16 E447** by default. Run `build/release/ace --params tuning/pesto.cfg`
 to use PeSTO. The profile controls static probes, quiescence and the null-move
 evaluation guard together. Material, square and phase settings apply only to PeSTO.
 
 | Evaluator | Profile | `neural_eval` |
 | --- | --- | ---: |
-| M4 E208 (default) | [208.cfg](tuning/208.cfg) | 3 |
+| E447 Q16 (default) | [q16.cfg](tuning/q16.cfg) | 5 |
+| E447 FP32 | [447.cfg](tuning/447.cfg) | 4 |
+| M4 E208 | [208.cfg](tuning/208.cfg) | 3 |
 | PeSTO | [pesto.cfg](tuning/pesto.cfg) | 0 |
 | Run 041 | [neural.cfg](tuning/neural.cfg) | 1 |
 | Run 044 | [044.cfg](tuning/044.cfg) | 2 |
@@ -126,12 +128,24 @@ Use `--params tuning/044.cfg` or `neural_eval=2` to select
 four Leaky ReLU units (negative slope 0.01) before the linear output.
 The checkpoint comes from `model_history/044-quiet-64x4-256/best.npz`.
 
+[Epoch 447](models/epoch447.f32) is the best validation checkpoint from
+`model_history/059-depth6-plateau/best.npz`. Training continued from E208
+using depth-6 scores from ACE with E208. Use `--params tuning/447.cfg` to
+run the original FP32 network.
+
+The [Q16 export](models/epoch447.aceq) keeps the same architecture. It uses
+16-bit weights and incremental sums, 32-bit dot products and a 64-bit
+fixed-point output. The ARM64 NEON path and portable scalar path round at
+the same steps. Search updates only changed piece rows and applies castling
+rights separately. Integer sums stay exact across repeated updates.
+
 Use `--params tuning/208.cfg` or `neural_eval=3` for
 [epoch 208](models/epoch208.f32) of run 047's depth-4 continuation.
 Select the endpoint `model_history/053-depth4-208/epoch-208.npz`.
 That directory's `best.npz` is a different checkpoint (epoch 205).
-The 772 inputs describe 12 piece planes and four castling rights
-from the mover's perspective. For Black, V4 reflects the ranks and
+
+Both checkpoints use 772 inputs describing 12 piece planes and four castling rights
+from the mover's perspective. For Black, V5 reflects the ranks and
 swaps colors and rights. It returns the final score from White's
 perspective. The hidden layers have 64 and 4 units.
 
@@ -144,9 +158,9 @@ material variants. Run 041 uses
 output. The engine rounds the full score to the nearest White centipawn.
 The build verifies that every possible output stays below the mate range.
 Inference uses only C++. Runs 041 and 044 use precomputed signed piece rows.
-Epoch 208 uses separate rows for each color.
-On ARM64, NEON vectorizes run 041's output layer and the other two
-networks' squared clipped activations and four second-layer dot products.
+Epochs 208 and 447 use separate rows for each color.
+On ARM64, NEON vectorizes run 041's output layer and the other three
+FP32 networks' squared clipped activations and four second-layer dot products.
 If vector reduction could affect centipawn rounding, the engine repeats
 the sums in the original order.
 Neural search caches 8,192 evaluations per engine and checks the full set

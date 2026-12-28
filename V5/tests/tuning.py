@@ -89,9 +89,8 @@ class Tuning(unittest.TestCase):
         self.cli("--vary", "neural_eval=1", "--depth", "0")
         self.assertEqual((self.out / "trial-0001.cfg").read_text().strip(), "neural_eval=1")
 
-    def test_epoch208(self):
+    def test_mover_networks(self):
         # Prior epoch-208 build, including reversed colors, turn and castling sides.
-        profile = ROOT / "208.cfg"
         start = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR"
         rows = [{"fen": f"{start} {flags} -"} for flags in ("w KQkq", "b KQkq", "w Kq", "b Qk")]
         rows.extend({"fen": fen} for fen in (
@@ -103,14 +102,22 @@ class Tuning(unittest.TestCase):
             "3r2k1/p2rppb1/1p3npp/3BQ3/4p3/B6P/PP3PP1/2R1R1K1 b - -",
             "rn1q1rk1/1p3pp1/p1p2n1p/3pPB2/5B2/2P4P/PP3PP1/RN1QR1K1 w - -",
         ))
-        scores = tune.run_probe(PROBE, 0, None, rows)
-        explicit = tune.run_probe(PROBE, 0, profile, rows)
-        self.assertEqual([r["white_cp"] for r in scores], [r["white_cp"] for r in explicit])
-        self.assertEqual([int(r["white_cp"]) for r in scores],
-                         [8, -8, 18, -18, -139, 139, 1559, -1559, 903, 452])
-        moves = tune.run_probe(PROBE, 1, None, rows[:2])
-        self.assertEqual([(r["move"], int(r["white_cp"])) for r in moves],
-                         [("d2d4", 28), ("d7d5", -28)])
+        defaults = tune.run_probe(PROBE, 0, None, rows)
+        default_moves = tune.run_probe(PROBE, 1, None, rows[:2])
+        for profile, scores, opening in (
+            ("208.cfg", [8, -8, 18, -18, -139, 139, 1559, -1559, 903, 452], 28),
+            ("q16.cfg", [14, -14, 36, -36, -376, 376, 1794, -1794, 971, 502], 26),
+            ("447.cfg", [14, -14, 36, -36, -375, 375, 1794, -1794, 970, 499], 25),
+        ):
+            with self.subTest(profile=profile):
+                explicit = tune.run_probe(PROBE, 0, ROOT / profile, rows)
+                self.assertEqual([int(r["white_cp"]) for r in explicit], scores)
+                if profile == "q16.cfg":
+                    self.assertEqual([int(r["white_cp"]) for r in defaults], scores)
+                    self.assertEqual([int(r["white_cp"]) for r in default_moves], [opening, -opening])
+                moves = tune.run_probe(PROBE, 1, ROOT / profile, rows[:2])
+                self.assertEqual([(r["move"], int(r["white_cp"])) for r in moves],
+                                 [("d2d4", opening), ("d7d5", -opening)])
 
     def test_grid_and_holdout(self):
         self.cli("--vary", "pvs=0,1", "--vary", "null_move=0,1", "--depth", "2", "--repeats", "2")

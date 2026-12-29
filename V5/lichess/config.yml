@@ -1,0 +1,28 @@
+# The launcher supplies LICHESS_BOT_TOKEN. Never put the token here.
+url: "https://lichess.org/"
+engine:
+  dir: "../engine"
+  name: "ace"
+  protocol: "uci"
+  ponder: false
+  polyglot:
+    enabled: false
+  # ACE alone chooses moves. All book, cloud and tablebase providers
+  # are disabled by default in the pinned bridge.
+  online_moves:
+    max_out_of_book_moves: 0
+
+move_overhead: 1000  # milliseconds reserved for communication
+challenge:
+  concurrency: 1
+  variants: [standard]
+  modes: [casual]
+  time_controls: [blitz, rapid]
+  min_base: 180
+  max_base: 900
+  max_increment: 10
+  accept_bot: true
+  preference: human
+
+matchmaking:
+  allow_matchmaking: false

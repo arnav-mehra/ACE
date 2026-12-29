@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# Run from anywhere. Build products, dependencies and runtime files stay under build/.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+root="$PWD"
+work="$root/build/lichess"
+bridge="$work/bridge"
+python="$work/venv/bin/python"
+revision=7992cf74482974c86be6873cb18326286cc77cea
+
+case "${1:-}" in
+    setup)
+        unset LICHESS_BOT_TOKEN
+        if [[ ! -x "$python" ]]; then uv venv --python 3.13 "$work/venv"; fi
+        export PATH="$work/venv/bin:$PATH"
+        if ! command -v cmake >/dev/null; then
+            uv pip install --python "$python" cmake==4.5.1
+        fi
+        cmake -S . -B "$work/engine" -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
+        cmake --build "$work/engine" --target ace --parallel 3
+        if [[ ! -d "$bridge/.git" ]]; then
+            git init -q "$bridge"
+        fi
+        if ! git -C "$bridge" rev-parse --verify --quiet HEAD >/dev/null; then
+            git -C "$bridge" fetch --depth 1 https://github.com/lichess-bot-devs/lichess-bot.git "$revision"
+            git -C "$bridge" checkout -q --detach "$revision"
+        fi
+        ;;
+    check|run|upgrade) ;;
+    *) echo "Usage: $0 {setup|check|run|upgrade}" >&2; exit 2 ;;
+esac
+
+if [[ ! -x "$python" || ! -x "$work/engine/ace" || ! -d "$bridge/.git" ]]; then
+    echo "Run $root/lichess/bot setup first." >&2
+    exit 1
+fi
+if [[ "$(git -C "$bridge" rev-parse HEAD)" != "$revision" ]]; then
+    echo "Expected lichess-bot $revision in $bridge. Move any old checkout aside and run setup." >&2
+    exit 1
+fi
+if [[ "$1" == setup ]]; then
+    uv pip install --python "$python" -r "$bridge/requirements.txt"
+fi
+
+cd "$bridge"
+config="$root/lichess/config.yml"
+if [[ "$1" == setup || "$1" == check ]]; then
+    export LICHESS_BOT_TOKEN=offline
+    export PYTHONPATH="$bridge"
+    exec "$python" "$root/lichess/check.py" "$config"
+fi
+
+if [[ -z "${LICHESS_BOT_TOKEN:-}" ]]; then
+    read -rs -p "Dedicated Lichess bot token: " LICHESS_BOT_TOKEN
+    echo
+    export LICHESS_BOT_TOKEN
+fi
+: "${LICHESS_BOT_TOKEN:?Missing Lichess bot token}"
+args=(--config "$config" --disable_auto_logging)
+if [[ "$1" == upgrade ]]; then
+    "$python" "$root/lichess/confirm_upgrade.py"
+    args+=(-u)
+fi
+exec "$python" lichess-bot.py "${args[@]}"

@@ -45,7 +45,7 @@ void fields(auto& p, auto emit) {
     emit("reserve_percent", p.reserve_percent, 0, 100);
     emit("reserve_ms", p.reserve_ms, 0, 10000);
     emit("poll_bits", p.poll_bits, 0, 16);
-    emit("neural_eval", p.neural_eval, 0, 5);
+    emit("neural_eval", p.neural_eval, 0, 6);
     emit("phase_max", p.phase_max, 1, 128);
 
     const char* names[] = {"pawn", "knight", "bishop", "rook", "queen", "king"};

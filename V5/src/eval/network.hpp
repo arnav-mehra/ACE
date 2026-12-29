@@ -11,6 +11,8 @@ namespace Neural {
 
     I16 evaluate044(const Board& board, const Context& ctx, bool white);
 
+    I16 evaluate_q16_128(const Board& board, const Context& ctx, bool white);
+
     I16 evaluate_q16(const Board& board, const Context& ctx, bool white);
 
     I16 evaluate447(const Board& board, const Context& ctx, bool white);
@@ -39,13 +41,14 @@ namespace Neural {
         Accumulator mover[2];
 
         struct IntegerAccumulator {
-            std::array<I16, 64> sum{};
+            std::array<I16, 128> sum{};
             Pieces pieces{};
             U64 occupied = 0;
             bool initialized = false;
+            U8 rights = 0;
         };
         IntegerAccumulator q16[2];
-        template<bool white>
+        template<bool white, typename Net>
         I16 incremental_q16(const Board&, const Context&, const Pieces&);
 
         template<bool white, const auto& weights>

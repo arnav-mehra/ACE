@@ -58,7 +58,7 @@ quit
 
 Run `build/release/ace --list-params` for the current default values and inclusive
 bounds as CSV. Start the UCI engine with `build/release/ace --params profile.cfg`.
-Without a profile V5 uses Q16 E447 and enables null-move pruning.
+Without a profile V5 uses run 064 E63 Q16 and enables null-move pruning.
 Each line overrides one integer. Blank lines and # comments are allowed.
 Unknown names, duplicates, invalid numbers and unsafe combinations fail at startup.
 
@@ -110,13 +110,14 @@ C++ callers can construct `Engine` with a `Parameters` value or the result of
 
 ## Neural evaluator
 
-V5 plays with **Q16 E447** by default. Run `build/release/ace --params tuning/pesto.cfg`
+V5 plays with **run 064 E63 Q16** by default. Run `build/release/ace --params tuning/pesto.cfg`
 to use PeSTO. The profile controls static probes, quiescence and the null-move
 evaluation guard together. Material, square and phase settings apply only to PeSTO.
 
 | Evaluator | Profile | `neural_eval` |
 | --- | --- | ---: |
-| E447 Q16 (default) | [q16.cfg](tuning/q16.cfg) | 5 |
+| Run 064 E63 Q16, 128 units (default) | [q16-128.cfg](tuning/q16-128.cfg) | 6 |
+| E447 Q16, 64 units | [q16.cfg](tuning/q16.cfg) | 5 |
 | E447 FP32 | [447.cfg](tuning/447.cfg) | 4 |
 | M4 E208 | [208.cfg](tuning/208.cfg) | 3 |
 | PeSTO | [pesto.cfg](tuning/pesto.cfg) | 0 |
@@ -133,7 +134,13 @@ The checkpoint comes from `model_history/044-quiet-64x4-256/best.npz`.
 using depth-6 scores from ACE with E208. Use `--params tuning/447.cfg` to
 run the original FP32 network.
 
-The [Q16 export](models/epoch447.aceq) keeps the same architecture. It uses
+[Run 064 E63](models/run064.aceq) uses a 772 → 128 → 4 → 1 network.
+It started from run 062 E276 and trained on 3,429,911 position pairs scored
+by V5 with E276 at depth 8. Epoch 63 had the best validation score.
+Run 070 also has an epoch 63 checkpoint, with eight units in the second
+hidden layer. V5 uses the four-unit model from run 064.
+
+Both run 064 and [E447 Q16](models/epoch447.aceq) use
 16-bit weights and incremental sums, 32-bit dot products and a 64-bit
 fixed-point output. The ARM64 NEON path and portable scalar path round at
 the same steps. Search updates only changed piece rows and applies castling
@@ -144,10 +151,10 @@ Use `--params tuning/208.cfg` or `neural_eval=3` for
 Select the endpoint `model_history/053-depth4-208/epoch-208.npz`.
 That directory's `best.npz` is a different checkpoint (epoch 205).
 
-Both checkpoints use 772 inputs describing 12 piece planes and four castling rights
+E208, E447 and run 064 use 772 inputs describing 12 piece planes and four castling rights
 from the mover's perspective. For Black, V5 reflects the ranks and
 swaps colors and rights. It returns the final score from White's
-perspective. The hidden layers have 64 and 4 units.
+perspective. E208 and E447 have 64 and 4 hidden units. Run 064 has 128 and 4.
 
 The original neural profile selects [run 041](models/huber100.f32) from static-eval-nn
 V2 (`model_history/041-full-quiet-lichess/best.npz`, epoch 64, paired Huber 100 cp).
@@ -158,7 +165,7 @@ material variants. Run 041 uses
 output. The engine rounds the full score to the nearest White centipawn.
 The build verifies that every possible output stays below the mate range.
 Inference uses only C++. Runs 041 and 044 use precomputed signed piece rows.
-Epochs 208 and 447 use separate rows for each color.
+E208, E447 and run 064 use separate rows for each color.
 On ARM64, NEON vectorizes run 041's output layer and the other three
 FP32 networks' squared clipped activations and four second-layer dot products.
 If vector reduction could affect centipawn rounding, the engine repeats

@@ -6,7 +6,8 @@ inside the build directory. The executable needs no model files at runtime.
 
 | Export | Source in static-eval-nn/V2/model_history | Inputs |
 | --- | --- | --- |
-| `epoch447.aceq` (default) | Q16 export of `epoch447.f32` | 772 mover-relative |
+| `run064.aceq` (default) | `064-full-depth8-e276-128/best.npz` | 772 mover-relative |
+| `epoch447.aceq` | Q16 export of `epoch447.f32` | 772 mover-relative |
 | `epoch447.f32` | `059-depth6-plateau/best.npz` | 772 mover-relative |
 | `epoch208.f32` (M4 E208) | `053-depth4-208/epoch-208.npz` | 772 mover-relative |
 | `run044.f32` | `044-quiet-64x4-256/best.npz` | 389 signed |
@@ -14,12 +15,19 @@ inside the build directory. The executable needs no model files at runtime.
 
 ## Q16
 
-Run `python3 models/export_q16.py` from V5 with NumPy to regenerate the
-[Q16 weights](epoch447.aceq). The exporter bounds every intermediate sum
+From V5 with NumPy and the two repositories side by side, regenerate
+the [run 064 E63 default](run064.aceq) and [64-unit E447](epoch447.aceq).
+
+```sh
+python3 models/export_q16.py ../../static-eval-nn/V2/model_history/064-full-depth8-e276-128/best.npz --out models/run064.aceq
+python3 models/export_q16.py
+```
+
+The exporter bounds every intermediate sum
 and checks the final score against the engine’s mate range. The checked-in
 export allows a C++ build without Python.
 
-The nine-byte header contains `ACEQ`, format version 1, width 64, two
+The nine-byte header contains `ACEQ`, format version 1, width 64 or 128, two
 16-bit precision fields and the final shift (42). Little-endian signed
 arrays follow in inference order. The 772 input rows, first bias, per-unit
 normalization factors and four hidden weight rows use 16 bits. The four

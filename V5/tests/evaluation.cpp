@@ -103,7 +103,7 @@ int main() {
         }
     }
 
-    for (auto predict : {Neural::evaluate_q16, Neural::evaluate447, Neural::evaluate208}) {
+    for (auto predict : {Neural::evaluate_q16_128, Neural::evaluate_q16, Neural::evaluate447, Neural::evaluate208}) {
         // Force cache misses so consecutive placements exercise the running sums.
         // With E208 the first pair rounded a centipawn apart without the full-score fallback.
         Neural::Cache cache(predict);
@@ -134,6 +134,30 @@ int main() {
             compare("r4rk1/3P4/8/8/8/8/8/R3K2R w KQ -");
             compare("r2N1rk1/8/8/8/8/8/8/R3K2R b KQ -");
             compare("r2Q1rk1/8/8/8/8/8/8/R3K2R b KQ -");
+        }
+    }
+
+    // The same pieces can have any subset of rights after a jump between
+    // search branches. Force a single cache slot and compare both perspectives
+    // with a fresh sum after every transition, including restored rights.
+    for (auto predict : {Neural::evaluate_q16_128, Neural::evaluate_q16}) {
+        Neural::Cache cache(predict);
+        Board board;
+        bool turn;
+        auto ctx = board.from_fen("r3k2r/8/8/3pP3/8/8/8/R3K2R w KQkq -", turn);
+        ctx.hash = 0;
+        for (int from = 0; from < 16; ++from) {
+            for (int to = 0; to < 16; ++to) {
+                for (int rights : {from, to}) {
+                    ctx.rights = static_cast<U8>(rights);
+                    for (bool white : {false, true}) {
+                        if (cache.evaluate(board, ctx, white) != predict(board, ctx, white)) {
+                            std::cerr << "Incorrect Q16 score after changing castling rights\n";
+                            return 1;
+                        }
+                    }
+                }
+            }
         }
     }
 

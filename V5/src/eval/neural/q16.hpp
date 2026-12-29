@@ -3,7 +3,7 @@
 #include "input.hpp"
 #include <bit>
 #if defined(__aarch64__) && defined(__ARM_NEON)
-#include <arm_neon.h>
+#include "q16_neon.hpp"
 #endif
 
 namespace Neural::Q16 {
@@ -40,6 +40,11 @@ constexpr auto factor = read<I32, 4>(offsets_at + sizeof(offset));
 constexpr I64 intercept = read<I64, 1>(offsets_at + sizeof(offset) + sizeof(factor))[0];
 static_assert(sizeof(bytes) == offsets_at + sizeof(offset) + sizeof(factor) + sizeof(intercept));
 
+inline I16 round_score(I64 result) {
+    // The fitted factors include the centipawn conversion. Round ties away from zero.
+    return I16((result + (I64(1) << (shift - 1)) - (result < 0)) >> shift);
+}
+
 inline I16 finish(const std::array<I32, 4>& dots) {
     I64 result = intercept;
     for (int j = 0; j < 4; ++j) {
@@ -48,8 +53,7 @@ inline I16 finish(const std::array<I32, 4>& dots) {
         const I32 activated = v >= 0 ? v : (v - 50) / 100;
         result += I64(activated) * factor[j];
     }
-    // The fitted factors include the centipawn conversion. Round ties away from zero.
-    return I16((result + (I64(1) << (shift - 1)) - (result < 0)) >> shift);
+    return round_score(result);
 }
 
 // Portable reference with the same rounding at each step as the NEON kernel.
@@ -66,6 +70,11 @@ inline I16 scalar(const Hidden& h) {
 
 inline I16 score(const Hidden& h) {
 #if defined(__aarch64__) && defined(__ARM_NEON)
+    // The smaller network runs faster with a fully unrolled loop.
+    if constexpr (width == 128) {
+        alignas(64) static constexpr auto blocked = block_weights(second);
+        return round_score(intercept + neon_output(h, normalize, blocked, offset, factor));
+    }
     static_assert(width % 8 == 0);
     int32x4_t sums[4]{};
 #ifdef __clang__

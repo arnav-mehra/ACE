@@ -148,11 +148,19 @@ I16 Neural::Cache::incremental_q16(const Board& board, const Context& ctx, const
         h = piece_sum<white, first>(board);
         prev.initialized = true;
     } else {
-        // Subtract all removals first. Each intermediate sum then includes
-        // at most one piece per square, as required by the export bounds.
         U64 removed = changed & prev.occupied;
         U64 added = changed & board.get_occ();
         h = prev.sum;
+        // Fuse one removal and addition per pass over the accumulator. A jump
+        // between branches may temporarily double-occupy a square. C++20
+        // narrowing wraps modulo 2^16, and the final sum fits by construction.
+        while (removed && added) {
+            const int from = pop_lsb(removed);
+            const int to = pop_lsb(added);
+            const auto* sub = piece_row<white, first>(from, prev.pieces[from]);
+            const auto* add = piece_row<white, first>(to, pieces[to]);
+            for (int i = 0; i < width; ++i) h[i] = I16(h[i] - sub[i] + add[i]);
+        }
         while (removed) {
             const int sq = pop_lsb(removed);
             const auto* row = piece_row<white, first>(sq, prev.pieces[sq]);

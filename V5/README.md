@@ -176,6 +176,29 @@ of inputs on every hit. PeSTO search leaves that cache unallocated.
 
 See [model exports](models/README.md) for checkpoint paths, layout and export commands.
 
+## Playing strength
+
+The optimized Run 077 Search build scored **2,586 Elo** in a local match
+at 100 ms per move (paired 95% interval 2,567–2,604). Each engine ran one
+search thread on an Apple M5 Pro without an opening book. The estimate
+uses fixed CCRL Blitz ratings. Browser speed depends on the device, and
+human ratings use a different scale.
+
+A 500-game screen selected the two closest opponents. Each played both
+colors from 250 separate confirmation positions. ACE scored 61.4% across
+these 1,000 games. The interval resamples complete starts with both colors
+and opponents together. It excludes uncertainty in the opponent ratings.
+
+| Opponent | Anchor | ACE wins | Draws | ACE losses |
+| --- | ---: | ---: | ---: | ---: |
+| Blunder 7.1.0 | 2,387 | 272 | 135 | 93 |
+| Weiss 0.8 | 2,607 | 213 | 123 | 164 |
+
+Against the same opponents on the same starts, the gain over [V4.1](../V4/README.md#playing-strength)
+was 77 Elo (paired 95% interval +52 to +102). This includes both engine and
+network changes. The SHA-256 of the rated native executable is
+`183838a1ebccf9f06e3c8f76a854e35ae1db230069003ac41edac7b1f79713db`.
+
 ## Automated tuning
 
 See the [tuning guide](tuning/README.md) for a runnable grid search, PeSTO

@@ -1,6 +1,9 @@
 #pragma once
 
 #include "move.hpp"
+#if defined(__aarch64__) && defined(__ARM_NEON) && !defined(__AARCH64EB__)
+#include "move_sort_neon.hpp"
+#endif
 #include <array>
 #include <span>
 #include <utility>
@@ -101,6 +104,13 @@ inline void MoveList::print() {
 }
 
 inline void MoveList::sort(std::span<Move> moves) {
+#if defined(__aarch64__) && defined(__ARM_NEON) && !defined(__AARCH64EB__)
+    if (moves.size() >= 12) {
+        if (moves.size() <= 16) return PackedMoves::network_sort<16>(moves);
+        if (moves.size() <= 32) return PackedMoves::network_sort<32>(moves);
+        if (moves.size() <= 64) return PackedMoves::network_sort<64>(moves);
+    }
+#endif
     for (std::size_t i = 1; i < moves.size(); ++i) {
         Move current = moves[i];
         std::size_t j = i;

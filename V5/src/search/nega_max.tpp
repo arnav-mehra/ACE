@@ -92,15 +92,26 @@ MoveScore Search::nega_max(
     }
 
     MoveList ml;
-    // With at most two plies left, the TT child cannot update this side's
+    // With at most two plies left, a child cannot update this side's
     // history or this depth's killers. Deeper searches must score up front.
-    const bool shallow_tt = ply > 0 && depth <= 2 && priority_move.get_raw();
+    const bool shallow = ply > 0 && depth <= 2;
+    const bool shallow_tt = shallow && priority_move.get_raw();
     bool generation_pending = shallow_tt && !safety.checkers && b.pseudo_legal_regular<Color>(priority_move);
     std::span<Move> moves;
     bool deferred = false;
+    bool quiets_pending = false;
     if (generation_pending) {
         priority_move.set_score(MoveOrdering::MAX_SCORE);
         moves = std::span<Move>(&priority_move, 1);
+    } else if (shallow && !priority_move.get_raw() && !safety.checkers &&
+               !(b.get_bitboard(Color::PAWN) & Color::PAWN_FINAL_RANK)) {
+        // Try one capture before generating quiets only if it must rank first.
+        MoveOrdering::generate<Color, GenType::CAPTURES>(params, killers, b, ml, ctx, safety, {}, depth);
+        quiets_pending = true;
+        if (ml.size()) {
+            MoveOrdering::pick_next(ml.view());
+            if (MoveOrdering::beats_quiets(params, ml[0])) moves = ml.view().first(1);
+        }
     } else {
         b.gen_moves<Color, GenType::PSEUDOS>(ml, ctx, &safety);
         moves = ml.view();
@@ -118,6 +129,13 @@ MoveScore Search::nega_max(
 
     unsigned picked = 0;
     for (auto remaining = moves; ; remaining = remaining.subspan(1)) {
+        if (remaining.empty() && quiets_pending) {
+            // Either no capture outranked quiets, or the first failed to cut off.
+            const auto tried = moves.size();
+            MoveOrdering::generate<Color, GenType::QUIETS>(params, killers, b, ml, ctx, safety, {}, depth);
+            remaining = ml.view().subspan(tried);
+            quiets_pending = false;
+        }
         if (remaining.empty()) {
             if (!generation_pending) break;
             generation_pending = false;

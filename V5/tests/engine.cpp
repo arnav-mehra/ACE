@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <cassert>
 #include "engine.hpp"
 #include "search/order.hpp"
@@ -5,6 +6,22 @@
 
 namespace {
 bool check_lazy_order() {
+    // Compare every size across the sort thresholds to an independent
+    // reference. Preserve both ends of the slice, even with zero padding.
+    for (int size = 0; size <= 130; ++size) {
+        std::vector<Move> actual{Move(1)};
+        for (int i = 0; i < size; ++i) {
+            const U32 key = (i * 17u) % 23u;
+            actual.emplace_back(key | ((key % 3) << 30));
+        }
+        actual.emplace_back(~0u);
+        auto expected = actual;
+        std::sort(expected.begin() + 1, expected.end() - 1,
+                  [](Move a, Move b) { return a.data > b.data; });
+        MoveList::sort(std::span<Move>(actual).subspan(1, size));
+        for (int i = 0; i < size + 2; ++i)
+            if (actual[i].data != expected[i].data) return false;
+    }
     // Exercise equal scores and the switch to overflow storage.
     for (int size : {0, 1, 2, 3, 4, 95, 96, 97, 130}) {
         MoveList list;
@@ -90,6 +107,40 @@ bool check_see_order() {
     return baseline == candidate;
 }
 
+bool check_staged_order() {
+    Engine engine;
+    auto check = [&](const char* fen, int killer_offset, bool capture_first) {
+        if (!engine.set_position(fen)) return false;
+        Board board = engine.board();
+        auto ctx = engine.context();
+        auto safety = board.king_safety<White>();
+        Parameters p;
+        p.killer_offset = killer_offset;
+        KillerTable killers;
+        auto generated = engine.moves();
+        for (Move move : generated.view()) {
+            if (move.to_string() == "h1h2") killers.killers[2][0] = move.get_masked();
+        }
+        MoveList eager, staged;
+        MoveOrdering::generate<White, GenType::PSEUDOS>(p, killers, board, eager, ctx, safety, {}, 2);
+        eager.sort();
+        MoveOrdering::generate<White, GenType::CAPTURES>(p, killers, board, staged, ctx, safety, {}, 2);
+        if (!staged.size()) return false;
+        MoveOrdering::pick_next(staged.view());
+        if (MoveOrdering::beats_quiets(p, staged[0]) != capture_first) return false;
+        MoveOrdering::generate<White, GenType::QUIETS>(p, killers, board, staged, ctx, safety, {}, 2);
+        MoveList::sort(staged.view().subspan(capture_first ? 1 : 0));
+        if (staged.size() != eager.size()) return false;
+        for (int i = 0; i < eager.size(); ++i)
+            if (staged[i].get_raw() != eager[i].get_raw()) return false;
+        return true;
+    };
+    // Qxa4 ranks above the killer at -1. At equal scores h1h2 wins the tie.
+    const char* queen = "7k/8/2p5/3p4/p7/8/8/3Q3K w - -";
+    return check(queen, -1, true) && check(queen, 0, false) &&
+           check("7k/8/8/3pP3/8/8/8/7K w - d6 0 2", -1, true);
+}
+
 bool check_root_order() {
     RootMoveOrder costs;
     Move best(62, 45, Flag::REGULAR);
@@ -133,6 +184,10 @@ int main() {
     }
     if (!check_see_order()) {
         std::cerr << "Unexpected SEE capture ordering\n";
+        return 1;
+    }
+    if (!check_staged_order()) {
+        std::cerr << "Staged generation changed move ordering\n";
         return 1;
     }
     if (!check_root_order()) {

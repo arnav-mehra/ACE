@@ -30,12 +30,14 @@ void Board::gen_pawn_moves(MoveList &moves, Context& ctx, U64 filter) {
     }
 
     if constexpr (Gn == GenType::QUIETS || Gn == GenType::BLOCKS || Gn == GenType::TACTICAL) {
-        const U64 destinations = Gn == GenType::TACTICAL ? get_unocc() : filter;
-        U64 promos = shift<Color::FORWARD>(promo_pawns) & destinations;
-        while (promos) {
-            Square to = pop_lsb(promos);
-            Square from = to - Color::FORWARD;
-            moves.add_promos<Color>(from, to);
+        if (promo_pawns) [[unlikely]] {
+            const U64 destinations = Gn == GenType::TACTICAL ? get_unocc() : filter;
+            U64 promos = shift<Color::FORWARD>(promo_pawns) & destinations;
+            while (promos) {
+                Square to = pop_lsb(promos);
+                Square from = to - Color::FORWARD;
+                moves.add_promos<Color>(from, to);
+            }
         }
     }
 
@@ -57,18 +59,20 @@ void Board::gen_pawn_moves(MoveList &moves, Context& ctx, U64 filter) {
             moves.add(Move::make<Flag::REGULAR>(from, to), get_board(to), false);
         }
 
-        U64 left_cap_promos  = shift<(int)Color::FORWARD_LEFT >(promo_pawns) & non_right_opp;
-        U64 right_cap_promos = shift<(int)Color::FORWARD_RIGHT>(promo_pawns) & non_left_opp;
+        if (promo_pawns) [[unlikely]] {
+            U64 left_cap_promos  = shift<(int)Color::FORWARD_LEFT >(promo_pawns) & non_right_opp;
+            U64 right_cap_promos = shift<(int)Color::FORWARD_RIGHT>(promo_pawns) & non_left_opp;
 
-        while (left_cap_promos) {
-            Square to = pop_lsb(left_cap_promos);
-            Square from = to - (Square)Color::FORWARD_LEFT;
-            moves.add_promos<Color>(from, to, get_board(to));
-        }
-        while (right_cap_promos) {
-            Square to = pop_lsb(right_cap_promos);
-            Square from = to - (Square)Color::FORWARD_RIGHT;
-            moves.add_promos<Color>(from, to, get_board(to));
+            while (left_cap_promos) {
+                Square to = pop_lsb(left_cap_promos);
+                Square from = to - (Square)Color::FORWARD_LEFT;
+                moves.add_promos<Color>(from, to, get_board(to));
+            }
+            while (right_cap_promos) {
+                Square to = pop_lsb(right_cap_promos);
+                Square from = to - (Square)Color::FORWARD_RIGHT;
+                moves.add_promos<Color>(from, to, get_board(to));
+            }
         }
 
         // En passant can remove a checker on a different square from the destination.
@@ -161,14 +165,10 @@ bool Board::pseudo_legal_regular(Move move) {
 
 template<class Color, class Castle>
 void Board::gen_castle(MoveList& moves, Context& ctx) {
-    bool rook_exists = (this->get_bitboard(Color::ROOK) & (1ULL << Castle::ROOK_PRE)) != 0ULL;
-
-    bool has_right = ctx.rights & Context::lost_rights[Castle::ROOK_PRE];
-    U64 blockers = Castle::EMPTY_MASK & this->get_occ();
-    U64 checks   = castling_checks<Color, Castle>();
-
-    bool can_castle = has_right && rook_exists && (blockers | checks) == 0ULL;
-    moves.add_castle<Castle>(can_castle);
+    if (!(ctx.rights & Context::lost_rights[Castle::ROOK_PRE])) return;
+    if (Castle::EMPTY_MASK & get_occ()) return;
+    if (!(get_bitboard(Color::ROOK) & (1ULL << Castle::ROOK_PRE))) return;
+    moves.add_castle<Castle>(!castling_checks<Color, Castle>());
 }
 
 // GENS

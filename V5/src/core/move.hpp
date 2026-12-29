@@ -34,6 +34,8 @@ struct Move {
         data = (data & ~(0x1fU << 16)) | (U32(capture) << 16) | (U32(reversible) << 20);
     }
 
+    U32 get_score() const { return data >> 21; }
+
     void set_score(U32 score) {
         data = get_masked() | (score << 21);
     }

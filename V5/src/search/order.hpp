@@ -45,6 +45,18 @@ public:
 namespace MoveOrdering {
     constexpr U32 MAX_SCORE = (1U << 11) - 1U;
 
+    inline int capture_base(const Parameters& p) {
+        return p.order[5] - p.order[0] + p.quiet_cap + 1;
+    }
+
+    // With no promotions or priority move, a quiet can only get a history
+    // or killer score. It wins a packed tie because its capture field is NA.
+    inline bool beats_quiets(const Parameters& p, Move capture) {
+        int ceiling = p.quiet_cap;
+        if (p.killers) ceiling = std::max(ceiling, capture_base(p) + p.killer_offset);
+        return capture.get_score() > U32(ceiling);
+    }
+
     template<class Color>
     inline U32 score(const Parameters& p, KillerTable& killers, Board& board,
                      Move& move, Move& priority, U16 depth) {
@@ -54,7 +66,7 @@ namespace MoveOrdering {
         const auto captured = move.get_capture();
         const auto flag = move.get_flag();
         const bool promotion = flag >= Flag::KNIGHT_PROMO;
-        const int base = p.order[5] - p.order[0] + p.quiet_cap + 1;
+        const int base = capture_base(p);
         // Keep extreme profiles within the packed score field and below the PV.
         auto rank = [](int value) { return std::clamp(value, 0, int(MAX_SCORE) - 1); };
         const int bonus = promotion ? p.promotion[int(flag) - int(Flag::KNIGHT_PROMO)] : 0;
@@ -107,7 +119,9 @@ namespace MoveOrdering {
     template<class Color, GenType type>
     void generate(const Parameters& p, KillerTable& killers, Board& board, MoveList& moves,
                   Context& ctx, const Board::KingSafety& safety, Move priority = {}, U16 depth = 0) {
+        // A later stage appends to an already scored list. Growth can relocate it.
+        const int first = moves.size();
         board.gen_moves<Color, type>(moves, ctx, &safety);
-        score_moves<Color>(p, killers, board, moves.view(), priority, depth);
+        score_moves<Color>(p, killers, board, moves.view().subspan(first), priority, depth);
     }
 }

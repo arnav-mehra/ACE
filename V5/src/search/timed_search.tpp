@@ -22,6 +22,7 @@ MoveScore Search::run(
     stop_search = false;
     visited = 0;
     node_limit = limits.nodes;
+    on_poll = limits.on_poll;
 
     root_moves = std::move(limits.root_moves);
     fallback = {};

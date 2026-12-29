@@ -269,6 +269,21 @@ int main() {
     first.set_position("startpos");
     if (first.board().draw_history().is_draw() || first.play("e2e5")) return 1;
 
+    // Yielding during a depth must preserve the result and the next search
+    // must not inherit the callback.
+    static int polls = 0;
+    Engine yielding, control;
+    SearchLimits cooperative;
+    cooperative.depth = 5;
+    cooperative.on_poll = [] { ++polls; };
+    auto observed = yielding.search(cooperative);
+    auto expected = control.search(5);
+    if (polls < 2 || observed.score != expected.score || observed.move != expected.move ||
+        yielding.nodes_searched() != control.nodes_searched()) return 1;
+    const int before = polls;
+    yielding.search(2);
+    if (polls != before) return 1;
+
     Engine cancelled;
     if (!cancelled.set_position("7k/8/8/8/8/8/8/K7 w - - 0 1")) return 1;
     std::stop_source source;

@@ -6,7 +6,8 @@ inside the build directory. The executable needs no model files at runtime.
 
 | Export | Source in static-eval-nn/V2/model_history | Inputs |
 | --- | --- | --- |
-| `run064.aceq` (default) | `064-full-depth8-e276-128/best.npz` | 772 mover-relative |
+| `run077_search.aceq` (default) | `077-selfplay-results/Search.npz` | 772 mover-relative |
+| `run064.aceq` (reference only) | `064-full-depth8-e276-128/best.npz` | 772 mover-relative |
 | `epoch447.aceq` | Q16 export of `epoch447.f32` | 772 mover-relative |
 | `epoch447.f32` | `059-depth6-plateau/best.npz` | 772 mover-relative |
 | `epoch208.f32` (M4 E208) | `053-depth4-208/epoch-208.npz` | 772 mover-relative |
@@ -16,10 +17,10 @@ inside the build directory. The executable needs no model files at runtime.
 ## Q16
 
 From V5 with NumPy and the two repositories side by side, regenerate
-the [run 064 E63 default](run064.aceq) and [64-unit E447](epoch447.aceq).
+the [run 077 Search default](run077_search.aceq) and [64-unit E447](epoch447.aceq).
 
 ```sh
-python3 models/export_q16.py ../../static-eval-nn/V2/model_history/064-full-depth8-e276-128/best.npz --out models/run064.aceq
+python3 models/export_q16.py ../../static-eval-nn/V2/model_history/077-selfplay-results/Search.npz --out models/run077_search.aceq
 python3 models/export_q16.py
 ```
 

@@ -14,7 +14,7 @@ constexpr U8 bytes64[] = {
 #include "epoch447_q16.inc"
 };
 constexpr U8 bytes128[] = {
-#include "run064_q16.inc"
+#include "run077_search_q16.inc"
 };
 using Small = Neural::Q16::Network<bytes64>;
 using Wide = Neural::Q16::Network<bytes128>;

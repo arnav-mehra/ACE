@@ -104,7 +104,7 @@ def main():
     parser.add_argument("--profile", type=Path, default=V5 / "tuning/q16-128.cfg")
     parser.add_argument("--positions", type=Path, default=HERE / "positions.csv")
     parser.add_argument("--workers", type=int, default=8)
-    parser.add_argument("--label", default="run064-e63-q16")
+    parser.add_argument("--label", default="run077-search-q16")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--modes", choices=LIMITS, nargs="+", default=list(LIMITS))
     args = parser.parse_args()

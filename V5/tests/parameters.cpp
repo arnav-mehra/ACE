@@ -32,8 +32,8 @@ int main() {
                   "killers=0\nkiller_slots=4\naspiration=0\neg_pawn=104\neg_pawn_a2=23\n"
                   "moves_to_go=10\nincrement_percent=50\n");
     Engine tuned(p), baseline, pesto(read("neural_eval=0"));
-    check(baseline.parameters().neural_eval == 6 && baseline.evaluate() == 17,
-          "V5 must default to run 064 E63 Q16");
+    check(baseline.parameters().neural_eval == 6 && baseline.evaluate() == 20,
+          "V5 must default to run 077 Search Q16");
     check(!baseline.parameters().root_node_order && read("root_node_order=1").root_node_order,
           "Root node ordering must be opt-in");
     const auto& defaults = baseline.parameters();

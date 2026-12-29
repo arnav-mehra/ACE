@@ -111,7 +111,10 @@ void check_lmr() {
     p.aspiration = 0;
     for (bool pvs : {false, true}) {
         p.pvs = pvs;
-        Engine engine(p);
+        // Keep the depth-one winner e2e4 late enough to trigger a re-search.
+        auto probe = p;
+        probe.previous_best = 0;
+        Engine engine(probe);
         const auto hash = engine.context().hash;
         auto result = engine.search(limits);
         const auto stats = engine.stats();

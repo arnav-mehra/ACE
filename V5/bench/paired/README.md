@@ -15,11 +15,11 @@ and keep the binary and profile unchanged throughout the match.
 python bench/paired/test_suite.py
 cmake -S . -B build/release -DCMAKE_BUILD_TYPE=Release
 cmake --build build/release --target ace --parallel
-python bench/paired/run.py --out build/paired064-e63-q16 --workers 10
-python bench/paired/report.py build/paired064-e63-q16
+python bench/paired/run.py --out build/paired077-search-q16 --workers 10
+python bench/paired/report.py build/paired077-search-q16
 ```
 
-The default candidate is run 064 E63 Q16. Use `--profile` and `--label` together to
+The default candidate is run 077 Search Q16. Use `--profile` and `--label` together to
 test another profile in a fresh output directory. Both scripts accept
 `--positions` and `--modes` (one or more of `depth5`, `nodes50000`, `time25`).
 Each mode plays 2,000 games on the development suite. A worker runs a single

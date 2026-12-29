@@ -106,7 +106,7 @@ python3 tuning/tune.py --data tuning/sample.csv --depth 5 \
 
 Use a larger dataset for serious fitting. Depth 0 measures the selected static
 evaluator without searching. Use `--vary neural_eval=0` to compare PeSTO with
-the run 064 E63 Q16 default. Weight fitting requires a PeSTO baseline. For each positive ridge penalty, the fitter uses bounded
+the run 077 Search Q16 default. Weight fitting requires a PeSTO baseline. For each positive ridge penalty, the fitter uses bounded
 coordinate descent on training positions to minimize squared error plus a
 penalty on changes to the baseline weights. Larger penalties keep weights
 nearer their starting values. Material and reachable square weights are fit

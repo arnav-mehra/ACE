@@ -30,6 +30,7 @@ Search::Search(bool use_tt, SearchMode mode) : Search([&] {
 bool Search::should_stop() {
     // Avoid reading the clock on every node, including quiescence nodes.
     const bool poll = (visited & ((1U << params.poll_bits) - 1)) == 0;
+    if (poll && on_poll) on_poll();
     if (visited >= node_limit || (poll && (cancellation.stop_requested() || Clock::now() >= deadline))) {
         stop_search = true;
     }

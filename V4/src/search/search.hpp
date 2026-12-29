@@ -30,6 +30,9 @@ struct SearchLimits {
     bool mate_search = false;
     std::optional<std::vector<std::string>> root_moves;
 
+    // Optional cooperative yield at the same interval as deadline checks.
+    void (*on_poll)() = nullptr;
+
     static double clock_budget(double remaining, double increment, int moves = 0) {
         static const Parameters defaults;
         return defaults.budget(remaining, increment, moves);
@@ -98,6 +101,7 @@ private:
     bool stop_search = false;
     U64 visited = 0;
     U64 node_limit = 0;
+    void (*on_poll)() = nullptr;
     bool should_stop();
 
     template<class Color>

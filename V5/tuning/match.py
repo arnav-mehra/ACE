@@ -5,6 +5,8 @@ from collections import Counter
 from contextlib import ExitStack
 import csv
 import json
+import time
+from dataclasses import replace
 from pathlib import Path
 
 import chess
@@ -22,8 +24,12 @@ def play(engines, fen, white, limit, number):
     game = chess.pgn.Game()
     game.setup(board)
     game.headers.update(
-        Event="ACE V4 profile match", Round=str(number), White=white, Black=black
+        Event="ACE V5 profile match", Round=str(number), White=white, Black=black
     )
+    clocked = limit.white_clock is not None
+    info = chess.engine.INFO_ALL if clocked else chess.engine.INFO_BASIC
+    if clocked:
+        game.headers["TimeControl"] = f"{limit.white_clock:g}+{limit.white_inc:g}"
     node = game
     while True:
         outcome = board.outcome()
@@ -34,13 +40,32 @@ def play(engines, fen, white, limit, number):
             result, reason = "1/2-1/2", "THREEFOLD" if board.is_repetition(3) else "FIFTY_MOVES"
             break
         side = white if board.turn else black
-        choice = engines[side].play(board, limit, game=number, info=chess.engine.INFO_BASIC)
+        if clocked:
+            start = time.perf_counter()
+        choice = engines[side].play(board, limit, game=number, info=info)
+        if clocked:
+            elapsed = time.perf_counter() - start
+            remaining = (limit.white_clock if board.turn else limit.black_clock) - elapsed
+            if remaining <= 0:
+                reason = "TIME_FORFEIT"
+                result = "0-1" if board.turn else "1-0"
+                if board.has_insufficient_material(not board.turn):
+                    result = "1/2-1/2"
+                break
+            # A fresh limit keeps the opening clocks intact for the reverse game.
+            if board.turn:
+                remaining += limit.white_inc
+                limit = replace(limit, white_clock=remaining)
+            else:
+                remaining += limit.black_inc
+                limit = replace(limit, black_clock=remaining)
         if choice.move not in board.legal_moves:
             raise ValueError(f"{side} returned {choice.move} on {board.fen()}")
         board.push(choice.move)
-        node = node.add_variation(choice.move)
-        if "depth" in choice.info:
-            node.comment = f"depth {choice.info['depth']}"
+        comment = f"depth {choice.info['depth']}" if "depth" in choice.info else ""
+        node = node.add_variation(choice.move, comment=comment)
+        if clocked:
+            node.set_clock(remaining)
     game.headers.update(Result=result, EndReason=reason)
     winner = {"1-0": white, "0-1": black, "1/2-1/2": "Draw"}[result]
     return game, winner
@@ -55,7 +80,13 @@ def run(args):
         openings = openings[: args.pairs]
     if not openings or len(set(openings)) != len(openings):
         raise ValueError("Expected distinct openings")
-    if args.movetime_ms is not None:
+    if args.clock_ms is not None:
+        base, inc = args.clock_ms
+        if base <= 0 or inc < 0:
+            raise ValueError("Clock base must be positive and increment nonnegative")
+        limit = chess.engine.Limit(white_clock=base / 1000, black_clock=base / 1000,
+                                   white_inc=inc / 1000, black_inc=inc / 1000)
+    elif args.movetime_ms is not None:
         if args.movetime_ms < 1:
             raise ValueError("Move time must be positive")
         limit = chess.engine.Limit(time=args.movetime_ms / 1000)
@@ -104,6 +135,8 @@ if __name__ == "__main__":
     control = parser.add_mutually_exclusive_group()
     control.add_argument("--depth", type=int, default=4)
     control.add_argument("--movetime-ms", type=int)
+    control.add_argument("--clock-ms", nargs=2, type=int, metavar=("BASE", "INC"),
+                         help="Starting clock and increment per player in milliseconds")
     try:
         run(parser.parse_args())
     except (ValueError, KeyError, OSError, chess.engine.EngineError) as e:

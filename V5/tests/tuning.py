@@ -151,6 +151,24 @@ class Tuning(unittest.TestCase):
             self.cli("--vary", "null_move=2")
 
     @unittest.skipUnless(importlib.util.find_spec("chess"), "Optional chess package")
+    def test_game_clocks(self):
+        import chess.engine
+        from match import play
+        from unittest.mock import Mock, patch
+
+        limits = chess.engine.Limit(white_clock=1, black_clock=1, white_inc=0.25, black_inc=0.25)
+        engines = {"Baseline": Mock(), "Candidate": Mock()}
+        for side, move in (("Baseline", "e2e4"), ("Candidate", "e7e5")):
+            engines[side].play.return_value = chess.engine.PlayResult(chess.Move.from_uci(move), None)
+        # White spends 0.5s. Black flags before receiving the increment.
+        with patch("match.time.perf_counter", side_effect=[0, 0.5, 1, 2.1]):
+            game, winner = play(engines, chess.STARTING_FEN, "Baseline", limits, 1)
+        self.assertEqual((winner, game.headers["EndReason"]), ("Baseline", "TIME_FORFEIT"))
+        self.assertEqual(game.end().clock(), 0.75)
+        self.assertEqual(engines["Candidate"].play.call_args.args[1].white_clock, 0.75)
+        self.assertEqual(limits.white_clock, 1)
+
+    @unittest.skipUnless(importlib.util.find_spec("chess"), "Optional chess package")
     def test_fit_and_match(self):
         import chess.pgn
         from fit import features

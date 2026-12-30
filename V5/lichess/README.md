@@ -54,5 +54,6 @@ to `false` and restart to accept incoming challenges only.
 
 The bridge reserves one second for overhead
 and gives ACE up to ten seconds for its first move. V5 then manages its own
-clock. Pondering, books, cloud analysis and tablebases are off.
+clock using [adaptive time management](../tuning/README.md#adaptive-time-management).
+Pondering, books, cloud analysis and tablebases are off.
 There are no automatic greetings. The bridge can reply to built-in chat commands.

@@ -7,6 +7,7 @@
 #include "tt.hpp"
 #include "score.hpp"
 
+#include <algorithm>
 #include <array>
 #include <chrono>
 #include <functional>
@@ -32,6 +33,21 @@ struct SearchLimits {
 
     // Optional cooperative yield at the same interval as deadline checks.
     void (*on_poll)() = nullptr;
+
+    // Only real game clocks may extend or shorten the normal move budget.
+    std::optional<double> clock_target;
+
+    void set_clock(const Parameters& params, double remaining, double increment, int moves = 0) {
+        seconds = params.budget(remaining, increment, moves);
+        clock_target.reset();
+        if (params.adaptive_time && !mate_search) {
+            clock_target = seconds;
+            // Under time pressure a large increment can consume the whole
+            // remaining clock before the GUI receives our move.
+            const double cap = std::min(params.spendable(remaining), remaining * 0.5);
+            seconds = std::min(cap, *clock_target * params.hard_time_percent / 100);
+        }
+    }
 
     static double clock_budget(double remaining, double increment, int moves = 0) {
         static const Parameters defaults;

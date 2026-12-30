@@ -135,6 +135,54 @@ runner saves both profiles, a PGN and `match.json` with game and pair counts.
 It checks moves with python-chess and takes draws on three occurrences or
 100 halfmoves. An engine error aborts the run. Small matches are smoke tests.
 
+## Adaptive time management
+
+Run a paired clock match with both profiles sharing the same V5 binary.
+
+```sh
+python3 tuning/match.py --base tuning/legacy-clock.cfg --candidate tuning/adaptive.cfg --clock-ms 3600 40 \
+  --openings bench/selfplay/openings.csv --pairs 2 --out build/clock-match
+```
+
+Both values are milliseconds. Use `--clock-ms 180000 2000` for 3+2 blitz.
+The referee charges each UCI round trip to the moving side, checks for a
+flag before adding the increment and records remaining clocks in the PGN.
+
+V5 defaults to `adaptive_time=1` for UCI game clocks. Set `adaptive_time=0`
+to restore the original allocation policy.
+V5 immediately plays a sole legal reply. After each completed depth it
+decides whether to start another iteration. The soft target is 65% of the
+usual budget, 40% after two consecutive depths agree, or 95% after a move change.
+A score drop of at least 50 cp from the previous depth takes precedence
+and raises the target to 130%. Search stops at the earliest of 2.5 times
+the usual budget, half the remaining clock or the configured reserve
+boundary. Fixed move times, depth-only searches and node-only searches
+retain their original limits.
+
+Against the V5 binary from `1339d59`, the three-depth adaptive profile scored 96 wins,
+62 draws and 42 losses (63.5%, paired bootstrap 95% interval 58.25–68.50%).
+The local match used 3.6 seconds plus 40 ms per move. We played both colors
+from the 50 positions in [openings.csv](../bench/selfplay/openings.csv)
+and the first 50 in [additional-openings.csv](../bench/selfplay/additional-openings.csv).
+Neither engine flagged. Four games were drawn at the 300-ply benchmark cap.
+Mean completed depth on moves with a choice rose from 10.49 to 10.79.
+The result applies to the accelerated clock. Full 3+2 strength remains unmeasured.
+
+### Timing parameter trials
+
+We compared 16 alternatives to the [three-depth profile](adaptive.cfg) over 2,800 local games,
+reversing colors for each opening. Three finalists played 400 games each
+on fresh opening pairs. The steadier profile scored 49.5%, the tighter
+deadline profile scored 48.9%, and [two stable depths](stable-two.cfg)
+scored 51.1%. The two-depth trial used 1.8 seconds plus 20 ms per move.
+It finished 135–139–126 (wins, draws, losses), including 11 games drawn
+at the 300-ply cap. Neither side flagged. Its paired 95% bootstrap interval
+of 47.9–54.4% includes an even score. V5 now defaults to two stable depths.
+
+To compare the current default with the previous one, use
+`--base tuning/adaptive.cfg --candidate tuning/stable-two.cfg --clock-ms 1800 20`
+with the match runner.
+
 ## Data
 
 The two bundled samples come from the [Lichess evaluation database](https://database.lichess.org/#evals)

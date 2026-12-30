@@ -40,6 +40,14 @@ void fields(auto& p, auto emit) {
     emit("quiet_cap", p.quiet_cap, 0, 1024);
     emit("killer_offset", p.killer_offset, -256, 256);
     emit("capture_promotion_penalty", p.capture_promotion_penalty, 0, 256);
+    emit("adaptive_time", p.adaptive_time, 0, 1);
+    emit("stable_depths", p.stable_depths, 2, MAX_DEPTH);
+    emit("score_drop_cp", p.score_drop_cp, 1, 3000);
+    emit("stable_time_percent", p.stable_time_percent, 1, 500);
+    emit("normal_time_percent", p.normal_time_percent, 1, 500);
+    emit("changed_time_percent", p.changed_time_percent, 1, 500);
+    emit("drop_time_percent", p.drop_time_percent, 1, 500);
+    emit("hard_time_percent", p.hard_time_percent, 100, 500);
     emit("moves_to_go", p.moves_to_go, 1, 200);
     emit("increment_percent", p.increment_percent, 0, 100);
     emit("reserve_percent", p.reserve_percent, 0, 100);
@@ -134,10 +142,21 @@ Parameters Parameters::load(const std::string& path) {
     return read(file);
 }
 
+double Parameters::spendable(double remaining) const {
+    remaining = std::max(0.0, remaining);
+    return remaining - std::min(reserve_ms / 1000.0, remaining * (reserve_percent / 100.0));
+}
+
+int Parameters::soft_percent(int consecutive, int drop_cp) const {
+    if (drop_cp >= score_drop_cp) return drop_time_percent;
+    if (consecutive >= stable_depths) return stable_time_percent;
+    if (consecutive == 1) return changed_time_percent;
+    return normal_time_percent;
+}
+
 double Parameters::budget(double remaining, double increment, int moves) const {
     remaining = std::max(0.0, remaining);
-    const double reserve = std::min(reserve_ms / 1000.0, remaining * (reserve_percent / 100.0));
     const double target = remaining / (moves > 0 ? moves : moves_to_go)
                         + (increment_percent / 100.0) * std::max(0.0, increment);
-    return std::min(target, remaining - reserve);
+    return std::min(target, spendable(remaining));
 }

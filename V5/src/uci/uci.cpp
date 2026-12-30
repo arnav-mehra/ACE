@@ -152,7 +152,7 @@ void uci::run(const Parameters& params) {
             if (!is_infinite) {
                 if (movetime >= 0) limits.seconds = movetime / 1000.0;
                 else if (time >= 0) {
-                    limits.seconds = params.budget(time / 1000.0, increment / 1000.0, movestogo);
+                    limits.set_clock(params, time / 1000.0, increment / 1000.0, movestogo);
                 }
             }
             worker = std::jthread([&engine, limits, is_infinite](std::stop_token stop) mutable {

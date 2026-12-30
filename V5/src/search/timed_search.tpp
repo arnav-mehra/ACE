@@ -7,11 +7,11 @@ MoveScore Search::run(
 ) {
     const U16 depth = std::clamp<U16>(limits.depth, 1, MAX_DEPTH);
     deadline = Clock::time_point::max();
+    const auto start = limits.seconds ? Clock::now() : Clock::time_point{};
     if (limits.seconds) {
         const auto budget = std::chrono::duration<double>(*limits.seconds);
-        const auto now = Clock::now();
-        if (budget <= Clock::duration::zero()) deadline = now;
-        else if (budget < deadline - now) deadline = now + std::chrono::duration_cast<Clock::duration>(budget);
+        if (budget <= Clock::duration::zero()) deadline = start;
+        else if (budget < deadline - start) deadline = start + std::chrono::duration_cast<Clock::duration>(budget);
     }
     if (mate_search != limits.mate_search) {
         // Ordinary results can depend on speculative pruning.
@@ -26,20 +26,28 @@ MoveScore Search::run(
 
     root_moves = std::move(limits.root_moves);
     fallback = {};
-    if (root_moves) {
+    if (root_moves || limits.clock_target) {
+        // Stop as soon as a second legal reply rules out a forced move.
+        bool multiple = false;
         MoveList candidates;
         b.gen_moves<Color, GenType::PSEUDOS>(candidates, ctx);
         for (Move move : candidates.view()) {
-            if (std::find(root_moves->begin(), root_moves->end(), move.to_string()) == root_moves->end()) continue;
+            if (root_moves && std::find(root_moves->begin(), root_moves->end(), move.to_string()) == root_moves->end()) continue;
             b.do_generated_move<Color>(move, ctx);
             const bool legal = !b.get_checks<Color>();
             b.undo_move<Color>(move);
-            if (legal) {
-                fallback = move;
+            if (!legal) continue;
+            if (fallback.get_raw()) {
+                multiple = true;
                 break;
             }
+            fallback = move;
+            if (!limits.clock_target) break;
         }
-        if (!fallback.get_raw()) return {};
+        if (root_moves && !fallback.get_raw()) return {};
+        if (limits.clock_target && !multiple && fallback.get_raw() &&
+            b.draw_history().status() != DrawHistory::Status::Automatic)
+            return {fallback, 0};
     } else {
         fallback = b.first_legal_move<Color>(ctx);
     }
@@ -48,6 +56,7 @@ MoveScore Search::run(
         return stop_search || cancellation.stop_requested() || Clock::now() >= deadline;
     };
     MoveScore best{};
+    int consecutive = 0;
     RootMoveOrder costs;
     auto* root_order = params.root_node_order ? &costs : nullptr;
     for (int d = 1; d <= depth; ++d) {
@@ -72,9 +81,20 @@ MoveScore Search::run(
         }
         // Both aspiration attempts contribute to the next iteration only.
         if (root_order) root_order->complete_iteration();
+        auto previous = best;
         best = result;
         if (report) report(d, best);
         if (!best.move.get_raw()) break;
+
+        if (limits.clock_target) {
+            // Compare completed iterations only, ignoring move ordering scores.
+            consecutive = best.move.get_masked() == previous.move.get_masked()
+                        ? consecutive + 1 : 1;
+            const int percent = d == 1 ? params.normal_time_percent
+                                      : params.soft_percent(consecutive, previous.score - best.score);
+            const auto soft = std::chrono::duration<double>(*limits.clock_target * percent / 100);
+            if (Clock::now() - start >= soft) break;
+        }
     }
 
     // A very short deadline can expire even before depth one completes.

@@ -42,6 +42,14 @@ struct Parameters {
     int order[6] = {7, 29, 30, 46, 90, 120};
     int promotion[4] = {29, 30, 46, 90};
 
+    int adaptive_time = 1;
+    int stable_depths = 2;
+    int score_drop_cp = 50;
+    int stable_time_percent = 40;
+    int normal_time_percent = 65;
+    int changed_time_percent = 95;
+    int drop_time_percent = 130;
+    int hard_time_percent = 250;
     int moves_to_go = 20;
     int increment_percent = 80;
     int reserve_percent = 5;
@@ -59,5 +67,7 @@ struct Parameters {
     static Parameters load(const std::string& path);
     void describe(std::ostream& out) const;
     void validate() const;
+    double spendable(double remaining) const;
+    int soft_percent(int consecutive, int drop_cp) const;
     double budget(double remaining, double increment, int moves = 0) const;
 };

@@ -43,9 +43,16 @@ active games to finish before stopping the process with Ctrl+C.
 
 ## Playing policy
 
-[config.yml](config.yml) allows one incoming casual standard game at a time.
-It accepts human or bot opponents, blitz or rapid, 3–15 minutes per side
-and increments of 0–10 seconds. The bridge reserves one second for overhead
+[config.yml](config.yml) allows one standard game at a time. ACE accepts
+casual and rated blitz or rapid challenges from humans and bots with
+3–15 minutes per side and increments of 0–10 seconds.
+
+After 15 idle minutes, ACE seeks rated 3+2 blitz games against online bots
+within 500 points of its Lichess blitz rating. It avoids challenging bots
+that declined for a day within the same session. Set `allow_matchmaking`
+to `false` and restart to accept incoming challenges only.
+
+The bridge reserves one second for overhead
 and gives ACE up to ten seconds for its first move. V5 then manages its own
-clock. Pondering, matchmaking, books, cloud analysis and tablebases are off.
+clock. Pondering, books, cloud analysis and tablebases are off.
 There are no automatic greetings. The bridge can reply to built-in chat commands.

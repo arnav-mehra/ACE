@@ -16,7 +16,7 @@ move_overhead: 1000  # milliseconds reserved for communication
 challenge:
   concurrency: 1
   variants: [standard]
-  modes: [casual]
+  modes: [casual, rated]
   time_controls: [blitz, rapid]
   min_base: 180
   max_base: 900
@@ -25,4 +25,12 @@ challenge:
   preference: human
 
 matchmaking:
-  allow_matchmaking: false
+  allow_matchmaking: true
+  allow_during_games: false
+  challenge_variant: standard
+  challenge_mode: rated
+  challenge_initial_time: [180]
+  challenge_increment: [2]
+  challenge_timeout: 15  # minutes idle before seeking a game
+  opponent_rating_difference: 500
+  challenge_filter: coarse

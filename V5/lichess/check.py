@@ -5,7 +5,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 from confirm_upgrade import confirm_upgrade
-from lib import engine_wrapper, model
+from lib import engine_wrapper, matchmaking, model
 from lib.blocklist import OnlineBlocklist
 from lib.config import load_config
 from lib.lichess_bot import bot_to_move, setup_board
@@ -33,11 +33,13 @@ class BotCheck(unittest.TestCase):
     def test_challenges(self):
         profile = {"username": "ACE"}
         self.assertEqual(config.challenge.concurrency, 1)
-        self.assertFalse(config.matchmaking.allow_matchmaking)
         for variant, speed, rated, expected in [
             ("standard", "blitz", False, True),
             ("standard", "rapid", False, True),
-            ("standard", "blitz", True, False),
+            ("standard", "blitz", True, True),
+            ("standard", "rapid", True, True),
+            ("standard", "bullet", True, False),
+            ("chess960", "rapid", True, False),
             ("standard", "bullet", False, False),
             ("chess960", "rapid", False, False),
         ]:
@@ -52,6 +54,22 @@ class BotCheck(unittest.TestCase):
                 accepted, reason = challenge.is_supported(
                     config.challenge, defaultdict(list), Counter(), OnlineBlocklist([]), profile)
                 self.assertEqual(accepted, expected, reason)
+
+    def test_rated_matchmaking(self):
+        self.assertTrue(config.matchmaking.allow_matchmaking)
+        self.assertFalse(config.matchmaking.allow_during_games)
+        api = Mock(spec_set=["get_online_bots", "get_public_data", "challenge"])
+        api.get_online_bots.return_value = [
+            {"username": "Peer", "perfs": {"blitz": {"games": 100, "rating": 2500}}}
+        ]
+        api.get_public_data.return_value = {}
+        api.challenge.return_value = {"id": "testgame"}
+        profile = {"username": "ACE", "perfs": {"blitz": {"rating": 2600}}}
+        matchmaker = matchmaking.Matchmaking(api, config, profile)
+        matchmaker.create_challenge(*matchmaker.choose_opponent())
+        api.challenge.assert_called_once_with("Peer", {
+            "rated": True, "variant": "standard", "clock.limit": 180, "clock.increment": 2,
+        })
 
     def play(self, color, moves):
         game = model.Game({
